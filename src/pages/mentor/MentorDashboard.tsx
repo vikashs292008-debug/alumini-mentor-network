@@ -697,13 +697,13 @@ export const MentorDashboard: React.FC = () => {
                   </div>
                 </Link>
                 <Link
-                  to="/tasks"
+                  to="/feed"
                   className="p-3.5 rounded-xl border border-[#262626] hover:border-[#C7FF4A] bg-[#141414] transition-all flex flex-col gap-2 group"
                 >
-                  <CheckSquare className="w-5 h-5 text-[#C7FF4A]" />
+                  <Megaphone className="w-5 h-5 text-[#C7FF4A]" />
                   <div>
-                    <div className="text-xs font-bold text-white group-hover:text-[#C7FF4A]">Mentor Tasks</div>
-                    <div className="text-[10px] text-[#71717A] font-mono">Kanban &amp; follow-ups</div>
+                    <div className="text-xs font-bold text-white group-hover:text-[#C7FF4A]">Campus Feed</div>
+                    <div className="text-[10px] text-[#71717A] font-mono">Posts &amp; programs</div>
                   </div>
                 </Link>
               </div>

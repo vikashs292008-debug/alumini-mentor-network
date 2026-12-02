@@ -1,9 +1,11 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { GraduationCap, ShieldCheck, Heart } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 
 export const Footer: React.FC = () => {
   const location = useLocation();
+  const { role } = useAuth();
   if (['/', '/login', '/signup', '/forgot-password'].includes(location.pathname)) {
     return null;
   }
@@ -39,16 +41,42 @@ export const Footer: React.FC = () => {
             </ul>
           </div>
 
-          {/* Resources & Support */}
+          {/* Role-Specific Tools Column */}
           <div>
-            <h4 className="text-white font-bold mb-3 text-xs tracking-wider uppercase">Productivity 2.0</h4>
-            <ul className="space-y-2">
-              <li><Link to="/tasks" className="hover:text-white transition-colors">Task Kanban Board</Link></li>
-              <li><Link to="/focus" className="hover:text-white transition-colors">Focus Mode &amp; Pomodoro</Link></li>
-              <li><Link to="/goals" className="hover:text-white transition-colors">Career Goal Milestones</Link></li>
-              <li><Link to="/habits" className="hover:text-white transition-colors">16-Week Activity Heatmap</Link></li>
-              <li><Link to="/roadmap" className="hover:text-white transition-colors">AI Curriculum Roadmaps</Link></li>
-            </ul>
+            {role === 'admin' ? (
+              <>
+                <h4 className="text-white font-bold mb-3 text-xs tracking-wider uppercase">Governance</h4>
+                <ul className="space-y-2">
+                  <li><Link to="/admin/dashboard" className="hover:text-white transition-colors">Admin Control Center</Link></li>
+                  <li><Link to="/analytics" className="hover:text-white transition-colors">College Analytics</Link></li>
+                  <li><Link to="/drives" className="hover:text-white transition-colors">Placement Drives</Link></li>
+                  <li><Link to="/events" className="hover:text-white transition-colors">Campus Events</Link></li>
+                  <li><Link to="/opportunities" className="hover:text-white transition-colors">Job Moderation</Link></li>
+                </ul>
+              </>
+            ) : role === 'mentor' ? (
+              <>
+                <h4 className="text-white font-bold mb-3 text-xs tracking-wider uppercase">Mentorship Tools</h4>
+                <ul className="space-y-2">
+                  <li><Link to="/mentor/dashboard" className="hover:text-white transition-colors">Mentor Hub</Link></li>
+                  <li><Link to="/consultation-room" className="hover:text-white transition-colors">1:1 Video Room</Link></li>
+                  <li><Link to="/referrals" className="hover:text-white transition-colors">Referrals Desk</Link></li>
+                  <li><Link to="/rooms" className="hover:text-white transition-colors">Discussion Rooms</Link></li>
+                  <li><Link to="/doubts" className="hover:text-white transition-colors">Student Doubt Box</Link></li>
+                </ul>
+              </>
+            ) : (
+              <>
+                <h4 className="text-white font-bold mb-3 text-xs tracking-wider uppercase">Productivity 2.0</h4>
+                <ul className="space-y-2">
+                  <li><Link to="/tasks" className="hover:text-white transition-colors">Task Kanban Board</Link></li>
+                  <li><Link to="/focus" className="hover:text-white transition-colors">Focus Mode &amp; Pomodoro</Link></li>
+                  <li><Link to="/goals" className="hover:text-white transition-colors">Career Goal Milestones</Link></li>
+                  <li><Link to="/habits" className="hover:text-white transition-colors">16-Week Activity Heatmap</Link></li>
+                  <li><Link to="/roadmap" className="hover:text-white transition-colors">AI Curriculum Roadmaps</Link></li>
+                </ul>
+              </>
+            )}
           </div>
 
           {/* Safety & Compliance */}

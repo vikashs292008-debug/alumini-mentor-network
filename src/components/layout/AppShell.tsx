@@ -155,6 +155,77 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const profilePath = role === 'mentor' ? '/mentor/profile' : '/student/profile';
 
   const navGroups: NavGroup[] = useMemo(() => {
+    if (role === 'admin') {
+      return [
+        {
+          title: 'Governance',
+          items: [
+            ...(user ? [{ label: 'Admin Control Center', path: '/admin/dashboard', icon: ShieldCheck }] : []),
+            { label: 'Community Feed', path: '/feed', icon: Newspaper },
+            { label: 'College Analytics', path: '/analytics', icon: BarChart3 },
+            { label: 'Placement Drives', path: '/drives', icon: Building2 },
+            { label: 'Events & Programs', path: '/events', icon: Calendar },
+            { label: 'Job Moderation', path: '/opportunities', icon: Briefcase },
+          ],
+        },
+        {
+          title: 'Campus Directory',
+          items: [
+            { label: 'Mentors & Directory', path: '/mentors', icon: GraduationCap },
+            { label: 'Campus Network', path: '/network', icon: Users, badge: pendingInvites > 0 ? pendingInvites : undefined },
+            ...(user ? [{ label: 'Messages', path: messagesPath, icon: MessageSquare }] : []),
+            { label: 'Partner Companies', path: '/companies', icon: Building2 },
+          ],
+        },
+        {
+          title: 'Account',
+          items: [
+            ...(user ? [{ label: 'My Profile', path: profilePath, icon: User }] : []),
+            { label: 'Notifications', path: '/notifications', icon: Bell, badge: unreadNotifications.length > 0 ? unreadNotifications.length : undefined },
+            { label: 'Settings', path: '/settings', icon: Settings },
+          ],
+        },
+      ];
+    }
+
+    if (role === 'mentor') {
+      return [
+        {
+          title: 'Mentorship Hub',
+          items: [
+            ...(user ? [{ label: 'Mentor Dashboard', path: '/mentor/dashboard', icon: LayoutDashboard }] : []),
+            { label: 'Community Feed', path: '/feed', icon: Newspaper },
+            { label: '1:1 Video Room', path: '/consultation-room', icon: Video },
+            { label: 'Referrals Desk', path: '/referrals', icon: Award },
+            { label: 'Post Opportunity', path: '/opportunities', icon: Briefcase },
+            { label: 'Discussion Rooms', path: '/rooms', icon: MessagesSquare },
+            { label: 'Skill Exchange', path: '/skill-exchange', icon: ArrowLeftRight },
+            { label: 'Answer Student Doubts', path: '/doubts', icon: ShieldQuestion },
+          ],
+        },
+        {
+          title: 'Campus & Network',
+          items: [
+            { label: 'Alumni Directory', path: '/mentors', icon: GraduationCap },
+            { label: 'Campus Network', path: '/network', icon: Users, badge: pendingInvites > 0 ? pendingInvites : undefined },
+            ...(user ? [{ label: 'Messages', path: messagesPath, icon: MessageSquare }] : []),
+            { label: 'Placement Drives', path: '/drives', icon: Building2 },
+            { label: 'Events & Programs', path: '/events', icon: Calendar },
+            { label: 'Impact Analytics', path: '/analytics', icon: BarChart3 },
+            { label: 'Companies', path: '/companies', icon: Building2 },
+          ],
+        },
+        {
+          title: 'Account',
+          items: [
+            ...(user ? [{ label: 'My Profile', path: profilePath, icon: User }] : []),
+            { label: 'Notifications', path: '/notifications', icon: Bell, badge: unreadNotifications.length > 0 ? unreadNotifications.length : undefined },
+            { label: 'Settings', path: '/settings', icon: Settings },
+          ],
+        },
+      ];
+    }
+
     const workspaceItems: NavItem[] = [
       ...(user ? [{ label: 'Dashboard', path: dashboardPath, icon: LayoutDashboard }] : []),
       { label: 'Community Feed', path: '/feed', icon: Newspaper },
@@ -165,31 +236,15 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       { label: 'Knowledge Vault', path: '/vault', icon: BookOpen },
     ];
 
-    const roleSpecificItems: NavItem[] =
-      role === 'mentor'
-        ? [
-            { label: '1:1 Video Room', path: '/consultation-room', icon: Video },
-            { label: 'Referrals Desk', path: '/referrals', icon: Award },
-            { label: 'Post Opportunity', path: '/opportunities', icon: Briefcase },
-            { label: 'Reverse Mentorship', path: '/skill-exchange', icon: ArrowLeftRight },
-            { label: 'Impact Analytics', path: '/analytics', icon: BarChart3 },
-          ]
-        : role === 'admin'
-          ? [
-              { label: 'Verification & Audit', path: '/admin/dashboard', icon: ShieldCheck },
-              { label: 'College Analytics', path: '/analytics', icon: BarChart3 },
-              { label: 'Events & Drives', path: '/events', icon: Calendar },
-              { label: 'Opportunities', path: '/opportunities', icon: Briefcase },
-            ]
-          : [
-              { label: 'AI Career GPS', path: '/roadmap', icon: Compass },
-              { label: 'Resume ATS', path: '/resume-review', icon: FileText },
-              { label: 'Mock Interviews', path: '/interview-prep', icon: Code },
-              { label: '1:1 Video Room', path: '/consultation-room', icon: Video },
-              { label: 'Goals & OKRs', path: '/goals', icon: Target },
-              { label: 'Habit Heatmap', path: '/habits', icon: Flame },
-              { label: 'Onboarding Wizard', path: '/onboarding', icon: Sparkles },
-            ];
+    const studentCareerItems: NavItem[] = [
+      { label: 'AI Career GPS', path: '/roadmap', icon: Compass },
+      { label: 'Resume ATS', path: '/resume-review', icon: FileText },
+      { label: 'Mock Interviews', path: '/interview-prep', icon: Code },
+      { label: '1:1 Video Room', path: '/consultation-room', icon: Video },
+      { label: 'Goals & OKRs', path: '/goals', icon: Target },
+      { label: 'Habit Heatmap', path: '/habits', icon: Flame },
+      { label: 'Onboarding Wizard', path: '/onboarding', icon: Sparkles },
+    ];
 
     const networkItems: NavItem[] = [
       { label: 'Alumni Directory', path: '/mentors', icon: GraduationCap },
@@ -199,13 +254,13 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       { label: 'Connection Galaxy', path: '/galaxy', icon: Sparkles },
       { label: 'Jobs & Internships', path: '/jobs', icon: Briefcase },
       { label: 'Placement Drives', path: '/drives', icon: Building2 },
-      ...(role !== 'mentor' ? [{ label: 'Referrals Desk', path: '/referrals', icon: Award }] : []),
+      { label: 'Referrals Desk', path: '/referrals', icon: Award },
       { label: 'Study Squads', path: '/squads', icon: Users },
       { label: 'Startups & Co-Founders', path: '/startups', icon: Rocket },
       { label: 'Project Showcase', path: '/projects', icon: Code },
       { label: 'Discussion Rooms', path: '/rooms', icon: MessagesSquare },
       { label: 'Anonymous Doubts', path: '/doubts', icon: ShieldQuestion },
-      ...(role !== 'mentor' ? [{ label: 'Reverse Mentorship', path: '/skill-exchange', icon: ArrowLeftRight }] : []),
+      { label: 'Reverse Mentorship', path: '/skill-exchange', icon: ArrowLeftRight },
       { label: 'Alumni Stories', path: '/stories', icon: Award },
       { label: 'Companies', path: '/companies', icon: Building2 },
     ];
@@ -219,7 +274,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
     return [
       { title: 'Workspace', items: workspaceItems },
-      { title: role === 'mentor' ? 'Mentorship' : role === 'admin' ? 'Governance' : 'Career & AI', items: roleSpecificItems },
+      { title: 'Career & AI', items: studentCareerItems },
       { title: 'Network', items: networkItems },
       { title: 'Personal', items: personalItems },
     ];

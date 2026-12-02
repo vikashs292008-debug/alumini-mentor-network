@@ -80,33 +80,37 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
   const dashboardPath =
     role === 'admin' ? '/admin/dashboard' : role === 'mentor' ? '/mentor/dashboard' : '/student/dashboard';
 
-  const pages = [
-    { label: 'My Workspace Dashboard', path: dashboardPath, icon: LayoutDashboard },
-    { label: '3D Global Alumni Globe', path: '/universe', icon: TrendingUp },
-    { label: 'Connection Galaxy Graph', path: '/galaxy', icon: Users },
-    { label: 'Digital Career Passport (QR ID)', path: '/passport', icon: ShieldCheck },
-    { label: 'Alumni Startups & Co-Founders', path: '/startups', icon: Rocket },
-    { label: 'Community Discussion Rooms', path: '/rooms', icon: Users },
-    { label: 'Anonymous Career Doubt Box', path: '/doubts', icon: ShieldCheck },
-    { label: 'Reverse Mentorship & Skill Exchange', path: '/skill-exchange', icon: Users },
-    { label: 'Alumni Success Stories', path: '/stories', icon: Award },
-    { label: 'Campus Study Squads', path: '/squads', icon: Users },
-    { label: 'Campus Placement Drives', path: '/drives', icon: Briefcase },
-    { label: 'Personalized AI Onboarding', path: '/onboarding', icon: Target },
-    { label: 'Community Network Feed', path: '/feed', icon: TrendingUp },
-    { label: 'Alumni Referral Desk & Tracker', path: '/referrals', icon: Award },
-    { label: 'Student Project Showcase', path: '/projects', icon: Rocket },
-    { label: 'AI Mock Interview Simulator', path: '/interview-prep', icon: Code },
-    { label: 'Resume ATS Matcher & Clinic', path: '/resume-review', icon: FileText },
-    { label: '1:1 Video Consultation & Whiteboard', path: '/consultation-room', icon: Video },
-    { label: 'Verified Alumni Mentors', path: '/mentors', icon: Users },
-    { label: 'Jobs & Internships', path: '/jobs', icon: Briefcase },
-    { label: 'Daily Habit Heatmap & Sync', path: '/habits', icon: Flame },
-    { label: 'AI Career Roadmap Generator', path: '/roadmap', icon: Target },
-    { label: 'Focus Mode & Pomodoro Timer', path: '/focus', icon: Timer },
-    { label: 'Campus & Virtual Events', path: '/events', icon: Calendar },
-    { label: 'Platform Analytics', path: '/analytics', icon: ShieldCheck },
-  ].filter((p) => q === '' || p.label.toLowerCase().includes(q));
+  const allPages = [
+    { label: 'My Workspace Dashboard', path: dashboardPath, icon: LayoutDashboard, roles: ['student', 'mentor', 'admin'] },
+    { label: 'Community Network Feed', path: '/feed', icon: TrendingUp, roles: ['student', 'mentor', 'admin'] },
+    { label: 'Campus & Virtual Events', path: '/events', icon: Calendar, roles: ['student', 'mentor', 'admin'] },
+    { label: 'Campus Placement Drives', path: '/drives', icon: Briefcase, roles: ['student', 'mentor', 'admin'] },
+    { label: 'Verified Alumni Mentors', path: '/mentors', icon: Users, roles: ['student', 'mentor', 'admin'] },
+    { label: 'Platform Analytics', path: '/analytics', icon: ShieldCheck, roles: ['mentor', 'admin'] },
+    { label: '1:1 Video Consultation & Whiteboard', path: '/consultation-room', icon: Video, roles: ['student', 'mentor'] },
+    { label: 'Alumni Referral Desk & Tracker', path: '/referrals', icon: Award, roles: ['student', 'mentor'] },
+    { label: 'Community Discussion Rooms', path: '/rooms', icon: Users, roles: ['student', 'mentor'] },
+    { label: 'Anonymous Career Doubt Box', path: '/doubts', icon: ShieldCheck, roles: ['student', 'mentor'] },
+    { label: 'Reverse Mentorship & Skill Exchange', path: '/skill-exchange', icon: Users, roles: ['student', 'mentor'] },
+    { label: 'Jobs & Internships', path: '/jobs', icon: Briefcase, roles: ['student', 'admin'] },
+    { label: '3D Global Alumni Globe', path: '/universe', icon: TrendingUp, roles: ['student'] },
+    { label: 'Connection Galaxy Graph', path: '/galaxy', icon: Users, roles: ['student'] },
+    { label: 'Digital Career Passport (QR ID)', path: '/passport', icon: ShieldCheck, roles: ['student'] },
+    { label: 'Alumni Startups & Co-Founders', path: '/startups', icon: Rocket, roles: ['student'] },
+    { label: 'Alumni Success Stories', path: '/stories', icon: Award, roles: ['student'] },
+    { label: 'Campus Study Squads', path: '/squads', icon: Users, roles: ['student'] },
+    { label: 'Personalized AI Onboarding', path: '/onboarding', icon: Target, roles: ['student'] },
+    { label: 'Student Project Showcase', path: '/projects', icon: Rocket, roles: ['student'] },
+    { label: 'AI Mock Interview Simulator', path: '/interview-prep', icon: Code, roles: ['student'] },
+    { label: 'Resume ATS Matcher & Clinic', path: '/resume-review', icon: FileText, roles: ['student'] },
+    { label: 'Daily Habit Heatmap & Sync', path: '/habits', icon: Flame, roles: ['student'] },
+    { label: 'AI Career Roadmap Generator', path: '/roadmap', icon: Target, roles: ['student'] },
+    { label: 'Focus Mode & Pomodoro Timer', path: '/focus', icon: Timer, roles: ['student'] },
+  ];
+
+  const pages = allPages
+    .filter((p) => p.roles.includes(role))
+    .filter((p) => q === '' || p.label.toLowerCase().includes(q));
 
   const handleSelect = (path: string) => {
     navigate(path);

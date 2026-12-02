@@ -61,6 +61,7 @@ import { AICareerCopilot } from './components/ai/AICareerCopilot';
 
 export function App() {
   const guard = (el: React.ReactNode) => <ProtectedRoute>{el}</ProtectedRoute>;
+  const studentGuard = (el: React.ReactNode) => <ProtectedRoute allowedRoles={['student']}>{el}</ProtectedRoute>;
 
   return (
     <ThemeProvider>
@@ -76,17 +77,15 @@ export function App() {
                 <Route path="/about" element={<AboutPage />} />
                 <Route path="/features" element={<FeaturesPage />} />
 
-                {/* Authenticated Network, Career & Discovery Routes */}
+                {/* Shared Authenticated Network, Events & Mentorship Routes */}
                 <Route path="/universe" element={guard(<AlumniUniversePage />)} />
                 <Route path="/galaxy" element={guard(<ConnectionGalaxyPage />)} />
-                <Route path="/onboarding" element={guard(<OnboardingPage />)} />
                 <Route path="/passport" element={guard(<CareerPassportPage />)} />
                 <Route path="/startups" element={guard(<StartupsPage />)} />
                 <Route path="/doubts" element={guard(<AnonymousDoubtsPage />)} />
                 <Route path="/rooms" element={guard(<DiscussionRoomsPage />)} />
                 <Route path="/skill-exchange" element={guard(<SkillExchangePage />)} />
                 <Route path="/stories" element={guard(<AlumniStoriesPage />)} />
-                <Route path="/squads" element={guard(<CampusSquadsPage />)} />
                 <Route path="/drives" element={guard(<PlacementDrivesPage />)} />
                 <Route path="/feed" element={guard(<FeedPage />)} />
                 <Route path="/network" element={guard(<MyNetworkPage />)} />
@@ -100,21 +99,23 @@ export function App() {
                 <Route path="/opportunities" element={guard(<OpportunitiesPage />)} />
                 <Route path="/events" element={guard(<EventsPage />)} />
                 <Route path="/analytics" element={guard(<AnalyticsPage />)} />
-                <Route path="/resume-review" element={guard(<ResumeReviewPage />)} />
-                <Route path="/interview-prep" element={guard(<InterviewPrepPage />)} />
                 <Route path="/referrals" element={guard(<ReferralDeskPage />)} />
                 <Route path="/projects" element={guard(<ProjectsShowcasePage />)} />
                 <Route path="/consultation-room" element={guard(<ConsultationRoomPage />)} />
 
-                {/* Productivity 2.0 Hub Routes */}
-                <Route path="/tasks" element={guard(<TaskManagerPage />)} />
-                <Route path="/focus" element={guard(<FocusModePage />)} />
-                <Route path="/goals" element={guard(<GoalsTrackerPage />)} />
-                <Route path="/habits" element={guard(<HabitsTrackerPage />)} />
-                <Route path="/vault" element={guard(<KnowledgeVaultPage />)} />
-                <Route path="/planner" element={guard(<DailyPlannerPage />)} />
-                <Route path="/calendar" element={guard(<SmartCalendarPage />)} />
-                <Route path="/roadmap" element={guard(<CareerRoadmapPage />)} />
+                {/* Student-Only Study, Career Prep & Productivity 2.0 Routes */}
+                <Route path="/tasks" element={studentGuard(<TaskManagerPage />)} />
+                <Route path="/focus" element={studentGuard(<FocusModePage />)} />
+                <Route path="/goals" element={studentGuard(<GoalsTrackerPage />)} />
+                <Route path="/habits" element={studentGuard(<HabitsTrackerPage />)} />
+                <Route path="/vault" element={studentGuard(<KnowledgeVaultPage />)} />
+                <Route path="/planner" element={studentGuard(<DailyPlannerPage />)} />
+                <Route path="/calendar" element={studentGuard(<SmartCalendarPage />)} />
+                <Route path="/roadmap" element={studentGuard(<CareerRoadmapPage />)} />
+                <Route path="/resume-review" element={studentGuard(<ResumeReviewPage />)} />
+                <Route path="/interview-prep" element={studentGuard(<InterviewPrepPage />)} />
+                <Route path="/onboarding" element={studentGuard(<OnboardingPage />)} />
+                <Route path="/squads" element={studentGuard(<CampusSquadsPage />)} />
 
               {/* Authentication Pages */}
               <Route path="/login" element={<LoginPage />} />

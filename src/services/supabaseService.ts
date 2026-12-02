@@ -7,10 +7,14 @@
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import type {
   Profile,
+  MentorProfile,
   MentorWithProfile,
   CommunityPost,
   Opportunity,
   EventItem,
+  MentorshipRequest,
+  MentorshipSession,
+  Conversation,
   LinkedInReactionType,
 } from '../types/database';
 
@@ -87,6 +91,88 @@ class SupabaseService {
     }
   }
 
+  public async upsertProfile(profile: Profile): Promise<boolean> {
+    if (!isSupabaseConfigured) return false;
+    try {
+      const { error } = await supabase.from('profiles').upsert({
+        id: profile.id,
+        full_name: profile.full_name,
+        email: profile.email || '',
+        role: profile.role,
+        avatar_path: profile.avatar_path || null,
+        headline: profile.headline || null,
+        bio: profile.bio || null,
+        institution: profile.institution || 'Atria Institute of Technology',
+        department: profile.department,
+        graduation_year: profile.graduation_year || 2026,
+        location: profile.location || null,
+        profile_visibility: profile.profile_visibility || 'public',
+        profile_completion: profile.profile_completion ?? 75,
+        account_status: profile.account_status || 'active',
+        created_at: profile.created_at || new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      });
+      if (error) {
+        console.warn('[SupabaseService] upsertProfile error:', error.message);
+        return false;
+      }
+      return true;
+    } catch (err: any) {
+      console.warn('[SupabaseService] upsertProfile exception:', err.message);
+      return false;
+    }
+  }
+
+  public async upsertMentorProfile(mp: MentorProfile): Promise<boolean> {
+    if (!isSupabaseConfigured) return false;
+    try {
+      const { error } = await supabase.from('mentor_profiles').upsert({
+        profile_id: mp.profile_id,
+        current_company: mp.current_company,
+        designation: mp.designation,
+        industry: mp.industry,
+        years_of_experience: mp.years_of_experience ?? 1,
+        expertise: mp.expertise || [],
+        skills: mp.skills || [],
+        mentoring_topics: mp.mentoring_topics || [],
+        availability: mp.availability,
+        maximum_active_mentees: mp.maximum_active_mentees ?? 5,
+        verification_status: mp.verification_status,
+        verification_notes: mp.verification_notes || null,
+        verified_at: mp.verified_at || null,
+        average_rating: mp.average_rating ?? 0,
+        total_reviews: mp.total_reviews ?? 0,
+        total_sessions_completed: mp.total_sessions_completed ?? 0,
+        created_at: mp.created_at || new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      });
+      if (error) {
+        console.warn('[SupabaseService] upsertMentorProfile error:', error.message);
+        return false;
+      }
+      return true;
+    } catch (err: any) {
+      console.warn('[SupabaseService] upsertMentorProfile exception:', err.message);
+      return false;
+    }
+  }
+
+  public async deleteUser(userId: string): Promise<boolean> {
+    if (!isSupabaseConfigured) return false;
+    try {
+      await supabase.from('mentor_profiles').delete().eq('profile_id', userId);
+      const { error } = await supabase.from('profiles').delete().eq('id', userId);
+      if (error) {
+        console.warn('[SupabaseService] deleteUser error:', error.message);
+        return false;
+      }
+      return true;
+    } catch (err: any) {
+      console.warn('[SupabaseService] deleteUser exception:', err.message);
+      return false;
+    }
+  }
+
   // --------------------------------------------------------------------------
   // COMMUNITY POSTS & FEED
   // --------------------------------------------------------------------------
@@ -113,6 +199,7 @@ class SupabaseService {
   }
 
   public async createPost(params: {
+    id?: string;
     author_id: string;
     content: string;
     media_url?: string;
@@ -120,7 +207,7 @@ class SupabaseService {
   }): Promise<CommunityPost | null> {
     if (!isSupabaseConfigured) return null;
     try {
-      const newId = crypto.randomUUID();
+      const newId = params.id || crypto.randomUUID();
       const newPost = {
         id: newId,
         author_id: params.author_id,
@@ -248,6 +335,7 @@ class SupabaseService {
   }
 
   public async createOpportunity(opp: {
+    id?: string;
     title: string;
     company: string;
     description: string;
@@ -257,16 +345,25 @@ class SupabaseService {
     required_skills: string[];
     application_url: string;
     posted_by: string;
+    moderation_status?: string;
   }): Promise<Opportunity | null> {
     if (!isSupabaseConfigured) return null;
     try {
-      const newId = crypto.randomUUID();
+      const newId = opp.id || crypto.randomUUID();
       const { data, error } = await supabase
         .from('opportunities')
         .insert({
           id: newId,
-          ...opp,
-          moderation_status: 'approved',
+          title: opp.title,
+          company: opp.company,
+          description: opp.description,
+          opportunity_type: opp.opportunity_type,
+          location: opp.location,
+          work_mode: opp.work_mode,
+          required_skills: opp.required_skills,
+          application_url: opp.application_url,
+          posted_by: opp.posted_by,
+          moderation_status: opp.moderation_status || 'approved',
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
         })
@@ -303,6 +400,146 @@ class SupabaseService {
     } catch (err: any) {
       console.warn('[SupabaseService] getEvents exception:', err.message);
       return [];
+    }
+  }
+
+  public async upsertEvent(ev: EventItem): Promise<boolean> {
+    if (!isSupabaseConfigured) return false;
+    try {
+      const { error } = await supabase.from('events').upsert({
+        id: ev.id,
+        title: ev.title,
+        description: ev.description,
+        category: ev.category,
+        starts_at: ev.starts_at,
+        ends_at: ev.ends_at,
+        timezone: ev.timezone || 'IST',
+        location: ev.location,
+        meeting_url: ev.meeting_url || null,
+        capacity: ev.capacity ?? 100,
+        registered_count: ev.registered_count ?? 0,
+        organizer_id: ev.organizer_id,
+        status: ev.status || 'published',
+        created_at: ev.created_at || new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      });
+      if (error) {
+        console.warn('[SupabaseService] upsertEvent error:', error.message);
+        return false;
+      }
+      return true;
+    } catch (err: any) {
+      console.warn('[SupabaseService] upsertEvent exception:', err.message);
+      return false;
+    }
+  }
+
+  public async updateOpportunityStatus(id: string, moderation_status: string): Promise<boolean> {
+    if (!isSupabaseConfigured) return false;
+    try {
+      const { error } = await supabase
+        .from('opportunities')
+        .update({ moderation_status, updated_at: new Date().toISOString() })
+        .eq('id', id);
+      if (error) console.warn('[SupabaseService] updateOpportunityStatus error:', error.message);
+      return !error;
+    } catch {
+      return false;
+    }
+  }
+
+  public async upsertMentorshipRequest(req: MentorshipRequest): Promise<boolean> {
+    if (!isSupabaseConfigured) return false;
+    try {
+      const { error } = await supabase.from('mentorship_requests').upsert({
+        id: req.id,
+        student_id: req.student_id,
+        mentor_id: req.mentor_id,
+        topic: req.topic,
+        description: req.description,
+        preferred_start_at: req.preferred_start_at,
+        status: req.status,
+        mentor_response: req.mentor_response || null,
+        created_at: req.created_at || new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      });
+      if (error) console.warn('[SupabaseService] upsertMentorshipRequest error:', error.message);
+      return !error;
+    } catch {
+      return false;
+    }
+  }
+
+  public async upsertMentorshipSession(sess: MentorshipSession): Promise<boolean> {
+    if (!isSupabaseConfigured) return false;
+    try {
+      const { error } = await supabase.from('mentorship_sessions').upsert({
+        id: sess.id,
+        request_id: sess.request_id,
+        student_id: sess.student_id,
+        mentor_id: sess.mentor_id,
+        title: sess.title,
+        start_at: sess.start_at,
+        end_at: sess.end_at,
+        timezone: sess.timezone || 'UTC',
+        meeting_method: sess.meeting_method,
+        meeting_url: sess.meeting_url || null,
+        location_description: sess.location_description || null,
+        status: sess.status,
+        completed_at: sess.completed_at || null,
+        created_at: sess.created_at || new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      });
+      if (error) console.warn('[SupabaseService] upsertMentorshipSession error:', error.message);
+      return !error;
+    } catch {
+      return false;
+    }
+  }
+
+  public async upsertConversation(conv: Conversation): Promise<boolean> {
+    if (!isSupabaseConfigured) return false;
+    try {
+      const isUuid = (v?: string) => !!v && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+      const { error } = await supabase.from('conversations').upsert({
+        id: conv.id,
+        mentorship_request_id: isUuid(conv.mentorship_request_id) ? conv.mentorship_request_id : null,
+        student_id: conv.student_id,
+        mentor_id: conv.mentor_id,
+        last_message_at: conv.last_message_at || new Date().toISOString(),
+        created_at: conv.created_at || new Date().toISOString(),
+      });
+      if (error) console.warn('[SupabaseService] upsertConversation error:', error.message);
+      return !error;
+    } catch {
+      return false;
+    }
+  }
+
+  public async clearAllCloudData(): Promise<void> {
+    if (!isSupabaseConfigured) return;
+    if (typeof window === 'undefined' || import.meta.env?.MODE === 'test') return;
+    const tables = [
+      'post_comments',
+      'post_likes',
+      'community_posts',
+      'event_registrations',
+      'events',
+      'saved_opportunities',
+      'opportunities',
+      'saved_mentors',
+      'feedback',
+      'mentorship_sessions',
+      'mentorship_requests',
+      'messages',
+      'conversations',
+      'notifications',
+      'mentor_profiles',
+      'profiles',
+    ];
+    for (const tbl of tables) {
+      const col = tbl === 'mentor_profiles' ? 'profile_id' : 'id';
+      await supabase.from(tbl).delete().not(col, 'is', null);
     }
   }
 

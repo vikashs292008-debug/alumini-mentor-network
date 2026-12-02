@@ -58,9 +58,8 @@ import {
 import { hashPassword, generateSecureOtp } from '../utils/security';
 import { mailDispatcher } from './mailDispatcher';
 import { supabaseService } from './supabaseService';
-import { supabase } from '../lib/supabase';
 
-const STORAGE_KEY = 'alumniconnect_live_state_v5';
+const STORAGE_KEY = 'alumniconnect_clean_state_v6';
 
 export interface AuthCredential {
   userId: string;
@@ -2016,7 +2015,8 @@ class DemoStore {
 
   constructor() {
     if (typeof localStorage !== 'undefined') {
-      // Remove legacy pre-populated demo state caches so only live/registered records load
+      // Remove legacy caches so previous demo/old accounts are completely wiped
+      localStorage.removeItem('alumniconnect_live_state_v5');
       localStorage.removeItem('alumniconnect_demo_state_v4');
       localStorage.removeItem('alumniconnect_demo_state_v3');
       localStorage.removeItem('alumniconnect_db_mode');
@@ -2037,6 +2037,11 @@ class DemoStore {
           this.state = JSON.parse(JSON.stringify(EMPTY_STATE));
         }
       } else {
+        // Fresh clean slate: clear any stale active user session
+        localStorage.removeItem('alumniconnect_active_user');
+        if (typeof sessionStorage !== 'undefined') {
+          sessionStorage.removeItem('alumniconnect_active_user');
+        }
         this.state = JSON.parse(JSON.stringify(EMPTY_STATE));
         this.persist();
       }
@@ -2095,6 +2100,10 @@ class DemoStore {
       localStorage.setItem('alumniconnect_db_mode', 'clean');
       localStorage.removeItem('alumniconnect_active_user');
     }
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.removeItem('alumniconnect_active_user');
+    }
+    void supabaseService.clearAllCloudData();
     this.persist();
   }
 
@@ -2230,32 +2239,16 @@ class DemoStore {
     void mailDispatcher.dispatchOtp(cleanEmail, otp, 'verification');
 
     // 6. Sync to Supabase Profiles if connected
+    let newMentorProfileRecord: MentorProfile | undefined;
+    if (data.role === 'mentor') {
+      newMentorProfileRecord = this.state.mentorProfiles.find((m) => m.profile_id === userId);
+    }
     if (supabaseService.isConnected()) {
-      void supabase.from('profiles').upsert({
-        id: userId,
-        full_name: data.fullName,
-        email: cleanEmail,
-        role: data.role,
-        institution: data.institution || 'Atria Institute of Technology',
-        department: data.department,
-        graduation_year: data.graduationYear,
-        headline: newProfile.headline,
-        bio: newProfile.bio,
-        account_status: 'active',
+      void supabaseService.upsertProfile(newProfile).then(() => {
+        if (newMentorProfileRecord) {
+          void supabaseService.upsertMentorProfile(newMentorProfileRecord);
+        }
       });
-      if (data.role === 'mentor') {
-        void supabase.from('mentor_profiles').upsert({
-          profile_id: userId,
-          current_company: data.company || 'Industry Partner',
-          designation: data.designation || 'Professional Mentor',
-          industry: 'Software & Technology',
-          years_of_experience: Math.max(1, new Date().getFullYear() - data.graduationYear),
-          expertise: ['Career Guidance', 'System Architecture'],
-          skills: ['Software Engineering', 'Leadership'],
-          mentoring_topics: ['Resume Review', 'Mock Interviews'],
-          verification_status: 'approved',
-        });
-      }
     }
 
     this.persist();
@@ -2494,6 +2487,17 @@ class DemoStore {
     };
     this.state.credentials.push(newCredential);
 
+    if (supabaseService.isConnected()) {
+      const mentorRecord = data.role === 'mentor'
+        ? this.state.mentorProfiles.find((m) => m.profile_id === userId)
+        : undefined;
+      void supabaseService.upsertProfile(newProfile).then(() => {
+        if (mentorRecord) {
+          void supabaseService.upsertMentorProfile(mentorRecord);
+        }
+      });
+    }
+
     this.logAudit('admin', 'ADMIN_PROVISION_USER', 'user', { targetEmail: cleanEmail, role: data.role });
     this.persist();
     return { success: true, user: newProfile };
@@ -2505,6 +2509,7 @@ class DemoStore {
     this.state.credentials = this.state.credentials.filter((c) => c.userId !== userId);
     this.state.requests = this.state.requests.filter((r) => r.student_id !== userId && r.mentor_id !== userId);
     this.state.sessions = this.state.sessions.filter((s) => s.student_id !== userId && s.mentor_id !== userId);
+    void supabaseService.deleteUser(userId);
     this.logAudit('admin', 'DELETE_USER', 'user', { deletedUserId: userId });
     this.persist();
   }
@@ -2547,7 +2552,7 @@ class DemoStore {
     );
     if (existing) return existing;
     const req: MentorshipRequest = {
-      id: 'req-' + Date.now(),
+      id: crypto.randomUUID(),
       student_id: studentId,
       mentor_id: mentorId,
       topic,
@@ -2559,6 +2564,7 @@ class DemoStore {
       updated_at: new Date().toISOString(),
     };
     this.state.requests.unshift(req);
+    void supabaseService.upsertMentorshipRequest(req);
     this.getOrCreateConversation(studentId, mentorId);
     const mentor = this.getProfile(mentorId);
     this.addNotification({
@@ -2577,6 +2583,7 @@ class DemoStore {
       if (r.mentor_id === mentorId && r.student_id === studentId && (r.status === 'accepted' || r.status === 'pending')) {
         r.status = 'cancelled';
         r.updated_at = new Date().toISOString();
+        void supabaseService.upsertMentorshipRequest(r);
         removed = true;
       }
     });
@@ -2606,13 +2613,22 @@ class DemoStore {
     this.state.profiles = this.state.profiles.map((p) =>
       p.id === id ? { ...p, ...updates, updated_at: new Date().toISOString() } : p
     );
+    void supabaseService.updateProfile(id, updates);
     this.persist();
   }
 
   public updateMentorProfile(profileId: string, updates: Partial<MentorProfile>) {
-    this.state.mentorProfiles = this.state.mentorProfiles.map((m) =>
-      m.profile_id === profileId ? { ...m, ...updates, updated_at: new Date().toISOString() } : m
-    );
+    let updatedMentor: MentorProfile | undefined;
+    this.state.mentorProfiles = this.state.mentorProfiles.map((m) => {
+      if (m.profile_id === profileId) {
+        updatedMentor = { ...m, ...updates, updated_at: new Date().toISOString() };
+        return updatedMentor;
+      }
+      return m;
+    });
+    if (updatedMentor) {
+      void supabaseService.upsertMentorProfile(updatedMentor);
+    }
     this.persist();
   }
 
@@ -2620,12 +2636,13 @@ class DemoStore {
   public createRequest(data: Omit<MentorshipRequest, 'id' | 'created_at' | 'updated_at' | 'status'>) {
     const newReq: MentorshipRequest = {
       ...data,
-      id: 'req-' + Date.now(),
+      id: crypto.randomUUID(),
       status: 'pending',
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     };
     this.state.requests.unshift(newReq);
+    void supabaseService.upsertMentorshipRequest(newReq);
 
     // Create notification for mentor
     const student = this.getProfile(data.student_id);
@@ -2649,12 +2666,13 @@ class DemoStore {
     req.status = 'accepted';
     req.mentor_response = mentorResponse;
     req.updated_at = new Date().toISOString();
+    void supabaseService.upsertMentorshipRequest(req);
 
     // Auto create conversation
     let conv = this.state.conversations.find((c) => c.mentorship_request_id === requestId);
     if (!conv) {
       conv = {
-        id: 'conv-' + Date.now(),
+        id: crypto.randomUUID(),
         mentorship_request_id: requestId,
         student_id: req.student_id,
         mentor_id: req.mentor_id,
@@ -2662,6 +2680,7 @@ class DemoStore {
         created_at: new Date().toISOString(),
       };
       this.state.conversations.push(conv);
+      void supabaseService.upsertConversation(conv);
     }
 
     // Notify student
@@ -2685,6 +2704,7 @@ class DemoStore {
     req.status = 'declined';
     req.mentor_response = reason || 'Declined by mentor';
     req.updated_at = new Date().toISOString();
+    void supabaseService.upsertMentorshipRequest(req);
 
     this.addNotification({
       recipient_id: req.student_id,
@@ -2704,6 +2724,7 @@ class DemoStore {
     if (!req) return null;
     req.status = 'cancelled';
     req.updated_at = new Date().toISOString();
+    void supabaseService.upsertMentorshipRequest(req);
     this.persist();
     return req;
   }
@@ -2733,13 +2754,14 @@ class DemoStore {
 
     const session: MentorshipSession = {
       ...data,
-      id: 'sess-' + Date.now(),
+      id: crypto.randomUUID(),
       timezone: 'UTC',
       status: 'scheduled',
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     };
     this.state.sessions.push(session);
+    void supabaseService.upsertMentorshipSession(session);
 
     this.addNotification({
       recipient_id: data.student_id,
@@ -2761,14 +2783,21 @@ class DemoStore {
     sess.status = 'completed';
     sess.completed_at = new Date().toISOString();
     sess.updated_at = new Date().toISOString();
+    void supabaseService.upsertMentorshipSession(sess);
 
     // Mark request completed
     const req = this.state.requests.find((r) => r.id === sess.request_id);
-    if (req) req.status = 'completed';
+    if (req) {
+      req.status = 'completed';
+      void supabaseService.upsertMentorshipRequest(req);
+    }
 
     // Increment mentor stats
     const mentor = this.state.mentorProfiles.find((m) => m.profile_id === sess.mentor_id);
-    if (mentor) mentor.total_sessions_completed += 1;
+    if (mentor) {
+      mentor.total_sessions_completed += 1;
+      void supabaseService.upsertMentorProfile(mentor);
+    }
 
     // Notify student for feedback
     this.addNotification({
@@ -2829,14 +2858,15 @@ class DemoStore {
       return existing;
     }
     const newConv: Conversation = {
-      id: 'conv-' + Date.now(),
-      mentorship_request_id: 'referral-' + Date.now(),
+      id: crypto.randomUUID(),
+      mentorship_request_id: '',
       student_id: studentId,
       mentor_id: mentorId,
       created_at: new Date().toISOString(),
       last_message_at: new Date().toISOString(),
     };
     this.state.conversations.push(newConv);
+    void supabaseService.upsertConversation(newConv);
     this.persist();
     return newConv;
   }
@@ -2882,7 +2912,7 @@ class DemoStore {
   public addOpportunity(data: Omit<Opportunity, 'id' | 'created_at' | 'updated_at'>) {
     const opp: Opportunity = {
       ...data,
-      id: 'opp-' + Date.now(),
+      id: crypto.randomUUID(),
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     };
@@ -2891,6 +2921,7 @@ class DemoStore {
 
     // Sync to Supabase in background
     void supabaseService.createOpportunity({
+      id: opp.id,
       title: data.title,
       company: data.company,
       description: data.description,
@@ -2900,6 +2931,7 @@ class DemoStore {
       required_skills: data.required_skills,
       application_url: data.application_url,
       posted_by: data.posted_by || '',
+      moderation_status: data.moderation_status || 'approved',
     });
 
     return opp;
@@ -2910,6 +2942,7 @@ class DemoStore {
     if (opp) {
       opp.moderation_status = status;
       opp.updated_at = new Date().toISOString();
+      void supabaseService.updateOpportunityStatus(id, status);
       this.persist();
     }
     return opp;
@@ -3010,7 +3043,7 @@ class DemoStore {
   ): EventItem {
     const newEvt: EventItem = {
       ...data,
-      id: 'evt-' + Date.now(),
+      id: crypto.randomUUID(),
       capacity: data.capacity ?? 100,
       status: 'published',
       registered_count: 0,
@@ -3018,6 +3051,7 @@ class DemoStore {
       updated_at: new Date().toISOString(),
     };
     this.state.events.unshift(newEvt);
+    void supabaseService.upsertEvent(newEvt);
     const organizer = data.organizer_id ? this.getProfile(data.organizer_id) : undefined;
     // Notify all registered students about the new mentor/admin program
     this.state.profiles
@@ -3074,7 +3108,7 @@ class DemoStore {
     poll?: CommunityPost['poll']
   ) {
     const post: CommunityPost = {
-      id: 'post-' + Date.now(),
+      id: crypto.randomUUID(),
       author_id: authorId,
       content,
       post_type: postType,
@@ -3100,6 +3134,7 @@ class DemoStore {
 
     // Sync to Supabase in background
     void supabaseService.createPost({
+      id: post.id,
       author_id: authorId,
       content,
       media_url: mediaUrl,
@@ -3196,6 +3231,7 @@ class DemoStore {
       m.verification_notes = notes;
       m.verified_at = status === 'approved' ? new Date().toISOString() : undefined;
       m.updated_at = new Date().toISOString();
+      void supabaseService.upsertMentorProfile(m);
 
       this.addNotification({
         recipient_id: mentorId,
@@ -3225,6 +3261,7 @@ class DemoStore {
     if (p) {
       p.account_status = status;
       p.updated_at = new Date().toISOString();
+      void supabaseService.updateProfile(userId, { account_status: status });
       this.state.auditLogs.unshift({
         id: 'audit-' + Date.now(),
         action: 'set_user_status',
@@ -3336,7 +3373,10 @@ class DemoStore {
       const isLegacySeedId = (id: string) =>
         id.startsWith('00000000-0000-0000-0000-0000000000') ||
         id.startsWith('10000000-0000-0000-0000-0000000000') ||
-        id.startsWith('20000000-0000-0000-0000-0000000000');
+        id.startsWith('20000000-0000-0000-0000-0000000000') ||
+        id.startsWith('70000000-0000-0000-0000-0000000000') ||
+        id.startsWith('80000000-0000-0000-0000-0000000000') ||
+        id.startsWith('99999999-0000-0000-0000-0000000000');
 
       if (remoteProfiles && remoteProfiles.length > 0) {
         remoteProfiles
@@ -3360,30 +3400,36 @@ class DemoStore {
       }
 
       if (remotePosts && remotePosts.length > 0) {
-        remotePosts.forEach((rPost) => {
-          const idx = this.state.posts.findIndex((p) => p.id === rPost.id);
-          if (idx >= 0) {
-            this.state.posts[idx] = { ...this.state.posts[idx], ...rPost };
-          } else {
-            this.state.posts.unshift(rPost);
-          }
-        });
+        remotePosts
+          .filter((rPost) => !isLegacySeedId(rPost.id))
+          .forEach((rPost) => {
+            const idx = this.state.posts.findIndex((p) => p.id === rPost.id);
+            if (idx >= 0) {
+              this.state.posts[idx] = { ...this.state.posts[idx], ...rPost };
+            } else {
+              this.state.posts.unshift(rPost);
+            }
+          });
       }
 
       if (remoteOpps && remoteOpps.length > 0) {
-        remoteOpps.forEach((ro) => {
-          const idx = this.state.opportunities.findIndex((o) => o.id === ro.id);
-          if (idx >= 0) this.state.opportunities[idx] = { ...this.state.opportunities[idx], ...ro };
-          else this.state.opportunities.push(ro);
-        });
+        remoteOpps
+          .filter((ro) => !isLegacySeedId(ro.id))
+          .forEach((ro) => {
+            const idx = this.state.opportunities.findIndex((o) => o.id === ro.id);
+            if (idx >= 0) this.state.opportunities[idx] = { ...this.state.opportunities[idx], ...ro };
+            else this.state.opportunities.push(ro);
+          });
       }
 
       if (remoteEvents && remoteEvents.length > 0) {
-        remoteEvents.forEach((re) => {
-          const idx = this.state.events.findIndex((e) => e.id === re.id);
-          if (idx >= 0) this.state.events[idx] = { ...this.state.events[idx], ...re };
-          else this.state.events.push(re);
-        });
+        remoteEvents
+          .filter((re) => !isLegacySeedId(re.id))
+          .forEach((re) => {
+            const idx = this.state.events.findIndex((e) => e.id === re.id);
+            if (idx >= 0) this.state.events[idx] = { ...this.state.events[idx], ...re };
+            else this.state.events.push(re);
+          });
       }
 
       this.persist();

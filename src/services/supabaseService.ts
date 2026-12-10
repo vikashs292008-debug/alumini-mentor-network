@@ -15,8 +15,20 @@ import type {
   MentorshipRequest,
   MentorshipSession,
   Conversation,
+  Message,
+  Notification,
+  FeedbackItem,
+  StudentTask,
+  CareerGoal,
+  CareerRoadmap,
+  JobApplicationTracker,
+  MentorshipActionItem,
+  StudentProject,
   LinkedInReactionType,
 } from '../types/database';
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const isValidUuid = (v?: string | null): v is string => !!v && UUID_REGEX.test(v);
 
 class SupabaseService {
   public isConnected(): boolean {
@@ -721,6 +733,413 @@ class SupabaseService {
     } catch (err: any) {
       console.warn('[SupabaseService] sendMessage exception:', err.message);
       return null;
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // FULL USER-SCOPED & CORE SYNC HELPERS (ATRIA 2.0 POST-LOGIN HYDRATION)
+  // --------------------------------------------------------------------------
+  public async getMentorshipRequests(userId?: string): Promise<MentorshipRequest[]> {
+    if (!isSupabaseConfigured) return [];
+    try {
+      let query = supabase
+        .from('mentorship_requests')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (isValidUuid(userId)) {
+        query = query.or(`student_id.eq.${userId},mentor_id.eq.${userId}`);
+      }
+      const { data, error } = await query;
+      if (error) return [];
+      return (data as MentorshipRequest[]) || [];
+    } catch {
+      return [];
+    }
+  }
+
+  public async getMentorshipSessions(userId?: string): Promise<MentorshipSession[]> {
+    if (!isSupabaseConfigured) return [];
+    try {
+      let query = supabase
+        .from('mentorship_sessions')
+        .select('*')
+        .order('start_at', { ascending: false });
+      if (isValidUuid(userId)) {
+        query = query.or(`student_id.eq.${userId},mentor_id.eq.${userId}`);
+      }
+      const { data, error } = await query;
+      if (error) return [];
+      return (data as MentorshipSession[]) || [];
+    } catch {
+      return [];
+    }
+  }
+
+  public async getConversationsForUser(userId: string): Promise<Conversation[]> {
+    if (!isSupabaseConfigured || !isValidUuid(userId)) return [];
+    try {
+      const { data, error } = await supabase
+        .from('conversations')
+        .select('*')
+        .or(`student_id.eq.${userId},mentor_id.eq.${userId}`)
+        .order('last_message_at', { ascending: false });
+      if (error) return [];
+      return (data as Conversation[]) || [];
+    } catch {
+      return [];
+    }
+  }
+
+  public async getMessagesForConversations(conversationIds: string[]): Promise<Message[]> {
+    if (!isSupabaseConfigured || conversationIds.length === 0) return [];
+    const validIds = conversationIds.filter(isValidUuid);
+    if (validIds.length === 0) return [];
+    try {
+      const { data, error } = await supabase
+        .from('messages')
+        .select('*')
+        .in('conversation_id', validIds)
+        .order('created_at', { ascending: true });
+      if (error) return [];
+      return ((data as any[]) || []).map((row) => ({
+        ...row,
+        body: row.body ?? row.content ?? '',
+      }));
+    } catch {
+      return [];
+    }
+  }
+
+  public async getNotificationsForUser(userId: string): Promise<Notification[]> {
+    if (!isSupabaseConfigured || !isValidUuid(userId)) return [];
+    try {
+      const { data, error } = await supabase
+        .from('notifications')
+        .select('*')
+        .eq('recipient_id', userId)
+        .order('created_at', { ascending: false })
+        .limit(50);
+      if (error) return [];
+      return (data as Notification[]) || [];
+    } catch {
+      return [];
+    }
+  }
+
+  public async upsertNotification(notif: Notification): Promise<boolean> {
+    if (!isSupabaseConfigured || !isValidUuid(notif.recipient_id)) return false;
+    const allowedTypes = new Set([
+      'request_received',
+      'request_accepted',
+      'request_declined',
+      'session_scheduled',
+      'session_cancelled',
+      'new_message',
+      'opportunity_approved',
+      'opportunity_rejected',
+      'event_reminder',
+      'mentor_approved',
+      'feedback_received',
+      'announcement',
+    ]);
+    const safeType = allowedTypes.has(notif.type) ? notif.type : 'announcement';
+    try {
+      const { error } = await supabase.from('notifications').upsert({
+        id: isValidUuid(notif.id) ? notif.id : crypto.randomUUID(),
+        recipient_id: notif.recipient_id,
+        type: safeType,
+        title: notif.title,
+        body: notif.body,
+        related_entity_type: notif.related_entity_type || null,
+        related_entity_id: isValidUuid(notif.related_entity_id) ? notif.related_entity_id : null,
+        read_at: notif.read_at || null,
+        created_at: notif.created_at || new Date().toISOString(),
+      });
+      return !error;
+    } catch {
+      return false;
+    }
+  }
+
+  public async markNotificationRead(notificationId: string): Promise<boolean> {
+    if (!isSupabaseConfigured || !isValidUuid(notificationId)) return false;
+    try {
+      const { error } = await supabase
+        .from('notifications')
+        .update({ read_at: new Date().toISOString() })
+        .eq('id', notificationId);
+      return !error;
+    } catch {
+      return false;
+    }
+  }
+
+  public async getFeedback(): Promise<FeedbackItem[]> {
+    if (!isSupabaseConfigured) return [];
+    try {
+      const { data, error } = await supabase
+        .from('feedback')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (error) return [];
+      return (data as FeedbackItem[]) || [];
+    } catch {
+      return [];
+    }
+  }
+
+  public async upsertFeedback(fb: FeedbackItem): Promise<boolean> {
+    if (!isSupabaseConfigured) return false;
+    try {
+      const { error } = await supabase.from('feedback').upsert({
+        id: isValidUuid(fb.id) ? fb.id : crypto.randomUUID(),
+        session_id: fb.session_id,
+        student_id: fb.student_id,
+        mentor_id: fb.mentor_id,
+        rating: fb.rating,
+        review: fb.review,
+        moderation_status: fb.moderation_status || 'approved',
+        created_at: fb.created_at || new Date().toISOString(),
+      });
+      return !error;
+    } catch {
+      return false;
+    }
+  }
+
+  public async getTasksForUser(userId: string): Promise<StudentTask[]> {
+    if (!isSupabaseConfigured || !isValidUuid(userId)) return [];
+    try {
+      const { data, error } = await supabase
+        .from('tasks')
+        .select('*')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false });
+      if (error) return [];
+      return (data as StudentTask[]) || [];
+    } catch {
+      return [];
+    }
+  }
+
+  public async upsertTask(task: StudentTask): Promise<boolean> {
+    if (!isSupabaseConfigured || !isValidUuid(task.user_id)) return false;
+    try {
+      const { error } = await supabase.from('tasks').upsert({
+        id: task.id,
+        user_id: task.user_id,
+        title: task.title,
+        description: task.description || null,
+        priority: task.priority,
+        status: task.status,
+        due_date: task.due_date || null,
+        category: task.category,
+        tags: task.tags || [],
+        subtasks: task.subtasks || [],
+        assigned_by_mentor_id: isValidUuid(task.assigned_by_mentor_id) ? task.assigned_by_mentor_id : null,
+        mentor_name: task.mentor_name || null,
+        created_at: task.created_at || new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      });
+      return !error;
+    } catch {
+      return false;
+    }
+  }
+
+  public async deleteTask(taskId: string): Promise<boolean> {
+    if (!isSupabaseConfigured) return false;
+    try {
+      const { error } = await supabase.from('tasks').delete().eq('id', taskId);
+      return !error;
+    } catch {
+      return false;
+    }
+  }
+
+  public async getGoalsForUser(userId: string): Promise<CareerGoal[]> {
+    if (!isSupabaseConfigured || !isValidUuid(userId)) return [];
+    try {
+      const { data, error } = await supabase
+        .from('career_goals')
+        .select('*')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false });
+      if (error) return [];
+      return (data as CareerGoal[]) || [];
+    } catch {
+      return [];
+    }
+  }
+
+  public async upsertGoal(goal: CareerGoal): Promise<boolean> {
+    if (!isSupabaseConfigured || !isValidUuid(goal.user_id)) return false;
+    try {
+      const { error } = await supabase.from('career_goals').upsert({
+        id: goal.id,
+        user_id: goal.user_id,
+        title: goal.title,
+        description: goal.description || null,
+        timeframe: goal.timeframe,
+        progress: goal.progress,
+        target_date: goal.target_date || null,
+        milestones: goal.milestones || [],
+        shared_with_mentor: goal.shared_with_mentor,
+        status: goal.status,
+        created_at: goal.created_at || new Date().toISOString(),
+      });
+      return !error;
+    } catch {
+      return false;
+    }
+  }
+
+  public async deleteGoal(goalId: string): Promise<boolean> {
+    if (!isSupabaseConfigured) return false;
+    try {
+      const { error } = await supabase.from('career_goals').delete().eq('id', goalId);
+      return !error;
+    } catch {
+      return false;
+    }
+  }
+
+  public async getRoadmapForUser(userId: string): Promise<CareerRoadmap | null> {
+    if (!isSupabaseConfigured || !isValidUuid(userId)) return null;
+    try {
+      const { data, error } = await supabase
+        .from('career_roadmaps')
+        .select('*')
+        .eq('user_id', userId)
+        .maybeSingle();
+      if (error || !data) return null;
+      return data as CareerRoadmap;
+    } catch {
+      return null;
+    }
+  }
+
+  public async upsertRoadmap(roadmap: CareerRoadmap): Promise<boolean> {
+    if (!isSupabaseConfigured || !isValidUuid(roadmap.user_id)) return false;
+    try {
+      const { error } = await supabase.from('career_roadmaps').upsert(
+        {
+          id: roadmap.id,
+          user_id: roadmap.user_id,
+          target_career: roadmap.target_career,
+          current_skills: roadmap.current_skills || [],
+          estimated_duration_months: roadmap.estimated_duration_months || 6,
+          milestones: roadmap.milestones || [],
+          created_at: roadmap.created_at || new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'user_id' }
+      );
+      return !error;
+    } catch {
+      return false;
+    }
+  }
+
+  public async getApplicationsForUser(userId: string): Promise<JobApplicationTracker[]> {
+    if (!isSupabaseConfigured || !isValidUuid(userId)) return [];
+    try {
+      const { data, error } = await supabase
+        .from('opportunity_applications')
+        .select('*')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false });
+      if (error) return [];
+      return (data as JobApplicationTracker[]) || [];
+    } catch {
+      return [];
+    }
+  }
+
+  public async upsertApplication(app: JobApplicationTracker): Promise<boolean> {
+    if (!isSupabaseConfigured || !isValidUuid(app.user_id) || !isValidUuid(app.id)) return false;
+    try {
+      const { error } = await supabase.from('opportunity_applications').upsert({
+        id: app.id,
+        user_id: app.user_id,
+        opportunity_id: isValidUuid(app.opportunity_id) ? app.opportunity_id : null,
+        company: app.company,
+        position: app.position,
+        location: app.location || null,
+        stage: app.stage,
+        applied_date: app.applied_date || null,
+        interview_date: app.interview_date || null,
+        notes: app.notes || null,
+        created_at: app.created_at || new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      });
+      return !error;
+    } catch {
+      return false;
+    }
+  }
+
+  public async deleteApplication(appId: string): Promise<boolean> {
+    if (!isSupabaseConfigured || !isValidUuid(appId)) return false;
+    try {
+      const { error } = await supabase.from('opportunity_applications').delete().eq('id', appId);
+      return !error;
+    } catch {
+      return false;
+    }
+  }
+
+  public async getActionItemsForUser(userId: string): Promise<MentorshipActionItem[]> {
+    if (!isSupabaseConfigured || !isValidUuid(userId)) return [];
+    try {
+      const { data, error } = await supabase
+        .from('mentorship_action_items')
+        .select('*')
+        .or(`student_id.eq.${userId},mentor_id.eq.${userId}`)
+        .order('created_at', { ascending: false });
+      if (error) return [];
+      return (data as MentorshipActionItem[]) || [];
+    } catch {
+      return [];
+    }
+  }
+
+  public async upsertActionItem(item: MentorshipActionItem): Promise<boolean> {
+    if (!isSupabaseConfigured || !isValidUuid(item.id) || !isValidUuid(item.student_id) || !isValidUuid(item.mentor_id)) {
+      return false;
+    }
+    try {
+      const { error } = await supabase.from('mentorship_action_items').upsert({
+        id: item.id,
+        session_id: isValidUuid(item.session_id) ? item.session_id : null,
+        student_id: item.student_id,
+        mentor_id: item.mentor_id,
+        title: item.title,
+        description: item.description || null,
+        priority: item.priority,
+        status: item.status,
+        due_date: item.due_date || null,
+        completed_at: item.completed_at || null,
+        created_at: item.created_at || new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      });
+      return !error;
+    } catch {
+      return false;
+    }
+  }
+
+  public async getProjects(): Promise<StudentProject[]> {
+    if (!isSupabaseConfigured) return [];
+    try {
+      const { data, error } = await supabase
+        .from('student_projects')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (error) return [];
+      return (data as StudentProject[]) || [];
+    } catch {
+      return [];
     }
   }
 

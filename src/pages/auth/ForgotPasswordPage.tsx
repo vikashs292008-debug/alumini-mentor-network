@@ -1,16 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { GraduationCap, Mail, ArrowLeft, CheckCircle2, Lock, KeyRound, RotateCcw } from 'lucide-react';
-import { Button } from '../../components/common/Button';
+import { Link } from 'react-router-dom';
+import { GraduationCap, Mail, ArrowLeft, CheckCircle2, Lock, RotateCcw } from 'lucide-react';
 import { OtpInput } from '../../components/auth/OtpInput';
 import { demoStore } from '../../services/demoStore';
+import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { useToast } from '../../context/ToastContext';
 
+const isTestEnv = typeof import.meta !== 'undefined' && import.meta.env?.MODE === 'test';
+
 export const ForgotPasswordPage: React.FC = () => {
-  const navigate = useNavigate();
   const toast = useToast();
 
-  const [step, setStep] = useState<'request' | 'verify' | 'success'>('request');
+  const [step, setStep] = useState<'request' | 'verify' | 'recovery_password' | 'success'>('request');
   const [email, setEmail] = useState('');
   const [otpCode, setOtpCode] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -18,6 +19,22 @@ export const ForgotPasswordPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [timer, setTimer] = useState(60);
+
+  // Detect Supabase password recovery redirect links (#access_token=...&type=recovery)
+  useEffect(() => {
+    if (!isSupabaseConfigured || isTestEnv) return;
+    if (window.location.hash.includes('type=recovery')) {
+      setStep('recovery_password');
+    }
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setStep('recovery_password');
+      }
+    });
+    return () => {
+      data.subscription.unsubscribe();
+    };
+  }, []);
 
   // Timer countdown
   useEffect(() => {
@@ -30,12 +47,31 @@ export const ForgotPasswordPage: React.FC = () => {
     return () => clearInterval(interval);
   }, [step, timer]);
 
-  const handleRequestOtp = (e: React.FormEvent) => {
+  const handleRequestOtp = async (e: React.FormEvent) => {
     e.preventDefault();
+    const cleanEmail = email.trim().toLowerCase();
     setIsLoading(true);
     setErrorMsg('');
 
-    const res = demoStore.requestPasswordResetOtp(email);
+    if (isSupabaseConfigured && !isTestEnv) {
+      const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+        redirectTo: `${window.location.origin}/forgot-password`,
+      });
+      setIsLoading(false);
+      if (error) {
+        setErrorMsg(error.message);
+        return;
+      }
+      setStep('verify');
+      setTimer(60);
+      toast.success(
+        `Password reset email sent to ${cleanEmail}. Check your inbox or Spam folder.`,
+        'Reset Email Dispatched'
+      );
+      return;
+    }
+
+    const res = demoStore.requestPasswordResetOtp(cleanEmail);
     setIsLoading(false);
 
     if (res.error) {
@@ -44,7 +80,7 @@ export const ForgotPasswordPage: React.FC = () => {
       setStep('verify');
       setTimer(60);
       toast.success(
-        `A 6-digit password reset code has been sent to ${email}. Check your inbox or spam folder.`,
+        `A 6-digit password reset code has been sent to ${cleanEmail}. Check your inbox or spam folder.`,
         'Password Reset Code Sent'
       );
     }
@@ -52,8 +88,8 @@ export const ForgotPasswordPage: React.FC = () => {
 
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (otpCode.length !== 6) {
-      setErrorMsg('Please enter all 6 digits of the verification code.');
+    if (step === 'verify' && otpCode.length !== 6) {
+      setErrorMsg('Please enter all 6 digits of the verification code, or click the reset link in your email.');
       return;
     }
     if (newPassword.length < 6) {
@@ -68,6 +104,36 @@ export const ForgotPasswordPage: React.FC = () => {
     setIsLoading(true);
     setErrorMsg('');
 
+    if (isSupabaseConfigured && !isTestEnv) {
+      try {
+        if (step === 'verify') {
+          const { error: otpError } = await supabase.auth.verifyOtp({
+            email: email.trim().toLowerCase(),
+            token: otpCode.trim(),
+            type: 'recovery',
+          });
+          if (otpError) {
+            setIsLoading(false);
+            setErrorMsg(otpError.message);
+            return;
+          }
+        }
+        const { error: updateErr } = await supabase.auth.updateUser({ password: newPassword });
+        setIsLoading(false);
+        if (updateErr) {
+          setErrorMsg(updateErr.message);
+          return;
+        }
+        setStep('success');
+        toast.celebrate('Password updated in Supabase Auth! You can now log in.');
+        return;
+      } catch (err: any) {
+        setIsLoading(false);
+        setErrorMsg(err?.message || 'Unable to update password.');
+        return;
+      }
+    }
+
     const res = await demoStore.resetPasswordWithOtp(email, otpCode, newPassword);
     setIsLoading(false);
 
@@ -79,13 +145,27 @@ export const ForgotPasswordPage: React.FC = () => {
     }
   };
 
-  const handleResendOtp = () => {
+  const handleResendOtp = async () => {
     if (timer > 0) return;
-    const res = demoStore.requestPasswordResetOtp(email);
+    const cleanEmail = email.trim().toLowerCase();
+    if (isSupabaseConfigured && !isTestEnv) {
+      const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+        redirectTo: `${window.location.origin}/forgot-password`,
+      });
+      if (error) {
+        setErrorMsg(error.message);
+        return;
+      }
+      setTimer(60);
+      toast.success(`Reset email re-sent to ${cleanEmail}. Check your inbox or Spam folder.`, 'Email Re-sent');
+      return;
+    }
+
+    const res = demoStore.requestPasswordResetOtp(cleanEmail);
     if (res.success) {
       setTimer(60);
       toast.success(
-        `A fresh password reset code was dispatched to ${email}. Please check your inbox.`,
+        `A fresh password reset code was dispatched to ${cleanEmail}. Please check your inbox.`,
         'New Code Sent'
       );
     }
@@ -154,26 +234,37 @@ export const ForgotPasswordPage: React.FC = () => {
             </form>
           )}
 
-          {step === 'verify' && (
+          {(step === 'verify' || step === 'recovery_password') && (
             <form onSubmit={handleResetPassword} className="space-y-4">
               <div className="p-3.5 bg-[#141414] border border-[#262626] rounded-xl text-left space-y-1.5 mb-2 font-sans">
                 <p className="text-xs font-bold text-[#C7FF4A] flex items-center gap-1.5 font-mono">
-                  <span>📨</span> Real Reset Code Dispatched
+                  <span>{step === 'recovery_password' ? '🔐' : '📨'}</span>{' '}
+                  {step === 'recovery_password' ? 'Recovery Session Verified' : 'Reset Email Dispatched'}
                 </p>
-                <p className="text-xs text-[#A1A1AA] leading-relaxed">
-                  A password reset code has been sent directly to <strong className="text-white">{email}</strong> via Atria AlumniConnect Mail Service.
-                </p>
-                <p className="text-[11px] text-[#71717A]">
-                  Please check your inbox (including your <strong>Spam / Junk</strong> folder).
-                </p>
+                {step === 'verify' ? (
+                  <>
+                    <p className="text-xs text-[#A1A1AA] leading-relaxed">
+                      A password reset email was requested for <strong className="text-white">{email}</strong>. Enter the 6-digit code below, OR click the Reset Password link in the email.
+                    </p>
+                    <p className="text-[11px] text-[#71717A]">
+                      Please check your inbox (including your <strong>Spam / Junk</strong> folder).
+                    </p>
+                  </>
+                ) : (
+                  <p className="text-xs text-[#A1A1AA] leading-relaxed">
+                    Your email reset link has been verified. Choose your new password below.
+                  </p>
+                )}
               </div>
 
-              <div>
-                <label className="block text-xs font-mono uppercase tracking-wider text-[#A1A1AA] text-center mb-2">
-                  6-Digit Verification Code
-                </label>
-                <OtpInput value={otpCode} onChange={setOtpCode} disabled={isLoading} />
-              </div>
+              {step === 'verify' && (
+                <div>
+                  <label className="block text-xs font-mono uppercase tracking-wider text-[#A1A1AA] text-center mb-2">
+                    6-Digit Verification Code
+                  </label>
+                  <OtpInput value={otpCode} onChange={setOtpCode} disabled={isLoading} />
+                </div>
+              )}
 
               <div>
                 <label className="block text-xs font-mono uppercase tracking-wider text-[#A1A1AA] mb-1">

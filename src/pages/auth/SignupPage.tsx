@@ -98,12 +98,18 @@ export const SignupPage: React.FC = () => {
     setIsLoading(false);
     if (res.error) {
       setErrorMsg(res.error);
+    } else if (res.emailVerificationRequired === false) {
+      setStep('success');
+      toast.celebrate(`Welcome to Atria Community, ${fullName}! Your account is active.`);
+      setTimeout(() => {
+        navigate(role === 'admin' ? '/admin' : role === 'mentor' ? '/mentor' : '/student');
+      }, 900);
     } else {
       setStep('otp');
       setTimer(60);
       toast.success(
-        `A 6-digit verification code has been sent to ${email}. Please check your Gmail/email inbox.`,
-        'Verification Code Sent'
+        `Verification email sent to ${email}. Check your inbox or Spam folder.`,
+        'Check Your Email'
       );
     }
   };
@@ -428,13 +434,13 @@ export const SignupPage: React.FC = () => {
                 </p>
                 <div className="p-3.5 bg-[#141414] border border-[#262626] rounded-xl text-left space-y-1.5 font-sans">
                   <p className="text-xs font-bold text-[#C7FF4A] flex items-center gap-1.5 font-mono">
-                    <span>📨</span> Real Security Code Dispatched
+                    <span>📨</span> Verification Email Dispatched
                   </p>
                   <p className="text-xs text-[#A1A1AA] leading-relaxed">
-                    A verification email has been dispatched via <strong>Atria Mail Dispatcher</strong> directly to <strong className="text-white">{email}</strong>.
+                    We requested verification for <strong className="text-white">{email}</strong>. Enter the <strong>6-digit code</strong> below, OR if your email has a <strong>Confirm Email link</strong>, click that link and then sign in.
                   </p>
                   <p className="text-[11px] text-[#71717A]">
-                    Please check your inbox (including your <strong>Spam / Junk</strong> folder).
+                    Please check your inbox as well as your <strong>Spam / Junk</strong> folder.
                   </p>
                 </div>
               </div>

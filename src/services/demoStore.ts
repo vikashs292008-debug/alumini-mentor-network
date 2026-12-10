@@ -2850,7 +2850,7 @@ class DemoStore {
     if (existing) throw new Error('Feedback has already been submitted for this session.');
 
     const fb: FeedbackItem = {
-      id: 'fb-' + Date.now(),
+      id: crypto.randomUUID(),
       session_id: sessionId,
       student_id: studentId,
       mentor_id: sess.mentor_id,
@@ -2860,6 +2860,7 @@ class DemoStore {
       created_at: new Date().toISOString(),
     };
     this.state.feedback.push(fb);
+    void supabaseService.upsertFeedback(fb);
 
     // Recalculate average rating
     const mentorReviews = this.state.feedback.filter(
@@ -3010,7 +3011,7 @@ class DemoStore {
   }): JobApplicationTracker {
     if (!this.state.applications) this.state.applications = [];
     const newApp: JobApplicationTracker = {
-      id: 'app-' + Date.now(),
+      id: crypto.randomUUID(),
       user_id: data.user_id,
       opportunity_id: data.opportunity_id,
       company: data.company,
@@ -3025,6 +3026,7 @@ class DemoStore {
       updated_at: new Date().toISOString(),
     };
     this.state.applications.unshift(newApp);
+    void supabaseService.upsertApplication(newApp);
     this.persist();
     return newApp;
   }
@@ -3035,6 +3037,7 @@ class DemoStore {
     if (app) {
       app.stage = stage;
       app.updated_at = new Date().toISOString();
+      void supabaseService.upsertApplication(app);
       this.persist();
     }
   }
@@ -3045,6 +3048,7 @@ class DemoStore {
     if (app) {
       app.notes = notes;
       app.updated_at = new Date().toISOString();
+      void supabaseService.upsertApplication(app);
       this.persist();
     }
   }
@@ -3052,6 +3056,7 @@ class DemoStore {
   public deleteApplication(id: string) {
     if (!this.state.applications) return;
     this.state.applications = this.state.applications.filter((a) => a.id !== id);
+    void supabaseService.deleteApplication(id);
     this.persist();
   }
 
@@ -3282,17 +3287,28 @@ class DemoStore {
   public addNotification(notif: Omit<Notification, 'id' | 'created_at'>) {
     const n: Notification = {
       ...notif,
-      id: 'notif-' + Date.now(),
+      id: crypto.randomUUID(),
       created_at: new Date().toISOString(),
     };
     this.state.notifications.unshift(n);
+    void supabaseService.upsertNotification(n);
     this.persist();
+  }
+
+  public receiveExternalNotification(notif: Notification) {
+    if (!notif?.id) return;
+    const exists = this.state.notifications.some((n) => n.id === notif.id);
+    if (!exists) {
+      this.state.notifications.unshift(notif);
+      this.persist();
+    }
   }
 
   public markNotificationAsRead(id: string) {
     const n = this.state.notifications.find((notif) => notif.id === id);
     if (n && !n.read_at) {
       n.read_at = new Date().toISOString();
+      void supabaseService.markNotificationRead(id);
       this.persist();
     }
   }
@@ -3442,17 +3458,25 @@ class DemoStore {
   // ==========================================================================
 
   // --- Supabase Cloud Sync ---
-  public async syncWithSupabase() {
+  private mergeById<T extends { id: string }>(
+    current: T[],
+    incoming: T[],
+    prependNew = false
+  ): T[] {
+    if (!incoming || incoming.length === 0) return current;
+    const next = [...current];
+    incoming.forEach((item) => {
+      const idx = next.findIndex((existing) => existing.id === item.id);
+      if (idx >= 0) next[idx] = { ...next[idx], ...item };
+      else if (prependNew) next.unshift(item);
+      else next.push(item);
+    });
+    return next;
+  }
+
+  public async syncWithSupabase(activeUserId?: string) {
     if (!supabaseService.isConnected()) return;
     try {
-      const [remotePosts, remoteProfiles, remoteMentors, remoteOpps, remoteEvents] = await Promise.all([
-        supabaseService.getPosts(),
-        supabaseService.getProfiles(),
-        supabaseService.getMentors(),
-        supabaseService.getOpportunities(),
-        supabaseService.getEvents(),
-      ]);
-
       const isLegacySeedId = (id: string) =>
         id.startsWith('00000000-0000-0000-0000-0000000000') ||
         id.startsWith('10000000-0000-0000-0000-0000000000') ||
@@ -3461,15 +3485,30 @@ class DemoStore {
         id.startsWith('80000000-0000-0000-0000-0000000000') ||
         id.startsWith('99999999-0000-0000-0000-0000000000');
 
-      if (remoteProfiles && remoteProfiles.length > 0) {
-        remoteProfiles
-          .filter((rp) => !isLegacySeedId(rp.id) && !String(rp.email || '').endsWith('@alumni.atria.edu'))
-          .forEach((rp) => {
-            const idx = this.state.profiles.findIndex((p) => p.id === rp.id);
-            if (idx >= 0) this.state.profiles[idx] = { ...this.state.profiles[idx], ...rp };
-            else this.state.profiles.push(rp);
-          });
-      }
+      const [
+        remotePosts,
+        remoteProfiles,
+        remoteMentors,
+        remoteOpps,
+        remoteEvents,
+        remoteFeedback,
+        remoteProjects,
+      ] = await Promise.all([
+        supabaseService.getPosts(),
+        supabaseService.getProfiles(),
+        supabaseService.getMentors(),
+        supabaseService.getOpportunities(),
+        supabaseService.getEvents(),
+        supabaseService.getFeedback(),
+        supabaseService.getProjects(),
+      ]);
+
+      this.state.profiles = this.mergeById(
+        this.state.profiles,
+        (remoteProfiles || []).filter(
+          (rp) => !isLegacySeedId(rp.id) && !String(rp.email || '').endsWith('@alumni.atria.edu')
+        )
+      );
 
       if (remoteMentors && remoteMentors.length > 0) {
         remoteMentors.forEach((rm) => {
@@ -3482,37 +3521,80 @@ class DemoStore {
         });
       }
 
-      if (remotePosts && remotePosts.length > 0) {
-        remotePosts
-          .filter((rPost) => !isLegacySeedId(rPost.id))
-          .forEach((rPost) => {
-            const idx = this.state.posts.findIndex((p) => p.id === rPost.id);
-            if (idx >= 0) {
-              this.state.posts[idx] = { ...this.state.posts[idx], ...rPost };
-            } else {
-              this.state.posts.unshift(rPost);
-            }
-          });
+      this.state.posts = this.mergeById(
+        this.state.posts,
+        (remotePosts || []).filter((rPost) => !isLegacySeedId(rPost.id)),
+        true
+      );
+
+      this.state.opportunities = this.mergeById(
+        this.state.opportunities,
+        (remoteOpps || []).filter((ro) => !isLegacySeedId(ro.id))
+      );
+
+      this.state.events = this.mergeById(
+        this.state.events,
+        (remoteEvents || []).filter((re) => !isLegacySeedId(re.id))
+      );
+
+      this.state.feedback = this.mergeById(
+        this.state.feedback,
+        (remoteFeedback || []).filter((rf) => !isLegacySeedId(rf.id))
+      );
+
+      if (remoteProjects && remoteProjects.length > 0) {
+        this.state.projects = this.mergeById(this.state.projects || [], remoteProjects);
       }
 
-      if (remoteOpps && remoteOpps.length > 0) {
-        remoteOpps
-          .filter((ro) => !isLegacySeedId(ro.id))
-          .forEach((ro) => {
-            const idx = this.state.opportunities.findIndex((o) => o.id === ro.id);
-            if (idx >= 0) this.state.opportunities[idx] = { ...this.state.opportunities[idx], ...ro };
-            else this.state.opportunities.push(ro);
-          });
-      }
+      if (activeUserId) {
+        const [
+          remoteReqs,
+          remoteSessions,
+          remoteConvs,
+          remoteNotifs,
+          remotePrefs,
+          remoteTasks,
+          remoteGoals,
+          remoteRoadmap,
+          remoteApps,
+          remoteActionItems,
+        ] = await Promise.all([
+          supabaseService.getMentorshipRequests(activeUserId),
+          supabaseService.getMentorshipSessions(activeUserId),
+          supabaseService.getConversationsForUser(activeUserId),
+          supabaseService.getNotificationsForUser(activeUserId),
+          supabaseService.getUserPreferences(activeUserId),
+          supabaseService.getTasksForUser(activeUserId),
+          supabaseService.getGoalsForUser(activeUserId),
+          supabaseService.getRoadmapForUser(activeUserId),
+          supabaseService.getApplicationsForUser(activeUserId),
+          supabaseService.getActionItemsForUser(activeUserId),
+        ]);
 
-      if (remoteEvents && remoteEvents.length > 0) {
-        remoteEvents
-          .filter((re) => !isLegacySeedId(re.id))
-          .forEach((re) => {
-            const idx = this.state.events.findIndex((e) => e.id === re.id);
-            if (idx >= 0) this.state.events[idx] = { ...this.state.events[idx], ...re };
-            else this.state.events.push(re);
-          });
+        this.state.requests = this.mergeById(this.state.requests, remoteReqs || [], true);
+        this.state.sessions = this.mergeById(this.state.sessions, remoteSessions || [], true);
+        this.state.conversations = this.mergeById(this.state.conversations, remoteConvs || [], true);
+        this.state.notifications = this.mergeById(this.state.notifications, remoteNotifs || [], true);
+        this.state.tasks = this.mergeById(this.state.tasks || [], remoteTasks || [], true);
+        this.state.goals = this.mergeById(this.state.goals || [], remoteGoals || [], true);
+        this.state.applications = this.mergeById(this.state.applications || [], remoteApps || [], true);
+        this.state.actionItems = this.mergeById(this.state.actionItems || [], remoteActionItems || [], true);
+
+        if (remoteConvs && remoteConvs.length > 0) {
+          const remoteMsgs = await supabaseService.getMessagesForConversations(
+            remoteConvs.map((c) => c.id)
+          );
+          this.state.messages = this.mergeById(this.state.messages, remoteMsgs || []);
+        }
+
+        if (remoteRoadmap) {
+          this.state.roadmaps = this.mergeById(this.state.roadmaps || [], [remoteRoadmap], true);
+        }
+
+        if (remotePrefs) {
+          if (!this.state.userPreferences) this.state.userPreferences = {};
+          this.state.userPreferences[activeUserId] = remotePrefs;
+        }
       }
 
       this.persist();
@@ -3796,6 +3878,7 @@ class DemoStore {
     };
     this.state.tasks.unshift(newTask);
     this.addXp(task.user_id, 25, 'Created new career task');
+    void supabaseService.upsertTask(newTask);
     this.persist();
     return newTask;
   }
@@ -3808,6 +3891,7 @@ class DemoStore {
       if (!wasCompleted && t.status === 'completed') {
         this.addXp(t.user_id, 50, 'Completed career task: ' + t.title);
       }
+      void supabaseService.upsertTask(t);
       this.persist();
       return t;
     }
@@ -3818,6 +3902,7 @@ class DemoStore {
     const initialLen = (this.state.tasks || []).length;
     this.state.tasks = (this.state.tasks || []).filter((t) => t.id !== taskId);
     if (this.state.tasks.length !== initialLen) {
+      void supabaseService.deleteTask(taskId);
       this.persist();
       return true;
     }
@@ -3832,6 +3917,7 @@ class DemoStore {
         st.completed = !st.completed;
         const allCompleted = t.subtasks.length > 0 && t.subtasks.every((s) => s.completed);
         if (allCompleted) t.status = 'completed';
+        void supabaseService.upsertTask(t);
         this.persist();
         return t;
       }
@@ -3853,6 +3939,7 @@ class DemoStore {
     };
     this.state.goals.unshift(newGoal);
     this.addXp(goal.user_id, 40, 'Defined new milestone career goal');
+    void supabaseService.upsertGoal(newGoal);
     this.persist();
     return newGoal;
   }
@@ -3865,6 +3952,7 @@ class DemoStore {
         g.status = 'completed';
         this.addXp(g.user_id, 100, 'Mastered career goal: ' + g.title);
       }
+      void supabaseService.upsertGoal(g);
       this.persist();
       return g;
     }
@@ -4064,6 +4152,7 @@ class DemoStore {
     } else {
       this.state.roadmaps.unshift(item);
     }
+    void supabaseService.upsertRoadmap(item);
     this.persist();
     return item;
   }
@@ -4082,6 +4171,7 @@ class DemoStore {
         if (status === 'completed') {
           this.addXp(r.user_id, 150, 'Completed Roadmap Milestone: ' + m.title);
         }
+        void supabaseService.upsertRoadmap(r);
         this.persist();
         return r;
       }
@@ -4646,7 +4736,7 @@ class DemoStore {
   }): MentorshipActionItem {
     if (!this.state.actionItems) this.state.actionItems = [];
     const item: MentorshipActionItem = {
-      id: 'act-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+      id: crypto.randomUUID(),
       session_id: data.session_id,
       student_id: data.student_id,
       mentor_id: data.mentor_id,
@@ -4659,11 +4749,12 @@ class DemoStore {
       updated_at: new Date().toISOString(),
     };
     this.state.actionItems.unshift(item);
+    void supabaseService.upsertActionItem(item);
 
     const mentor = this.getProfile(data.mentor_id);
     this.addNotification({
       recipient_id: data.student_id,
-      type: 'system',
+      type: 'announcement',
       title: 'New Mentor Action Plan Item',
       body: `${mentor?.full_name || 'Your Mentor'} assigned: "${item.title}"`,
     });
@@ -4680,11 +4771,13 @@ class DemoStore {
       item.completed_at = new Date().toISOString();
       this.addXp(item.student_id, 50, `Completed mentor action item: ${item.title}`);
     }
+    void supabaseService.upsertActionItem(item);
     this.persist();
   }
 
   public deleteGoal(goalId: string): void {
     this.state.goals = this.state.goals.filter((g) => g.id !== goalId);
+    void supabaseService.deleteGoal(goalId);
     this.persist();
   }
 }

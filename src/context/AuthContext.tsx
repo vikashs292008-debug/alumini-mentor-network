@@ -9,6 +9,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import { Profile, MentorProfile, UserRole } from '../types/database';
 import { demoStore } from '../services/demoStore';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { supabaseService } from '../services/supabaseService';
 
 interface AuthContextType {
   user: { id: string; email: string } | null;
@@ -79,8 +80,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       demoStore.upsertExternalProfile(typedProfile, typedMentor);
-      setProfile(typedProfile);
-      setMentorProfile(typedMentor);
+      await demoStore.syncWithSupabase(typedProfile.id);
+      setProfile(demoStore.getProfile(typedProfile.id) || typedProfile);
+      setMentorProfile(
+        typedProfile.role === 'mentor'
+          ? demoStore.getMentorProfile(typedProfile.id) || typedMentor
+          : null
+      );
       setAuthMode('supabase');
       sessionStorage.setItem('alumniconnect_active_user', typedProfile.id);
       return typedProfile;
@@ -175,6 +181,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       authSubscription?.unsubscribe();
     };
   }, [loadSupabaseProfile, loadUserFromStore]);
+
+  // Selective real-time notification listener for logged-in Supabase users
+  useEffect(() => {
+    if (!profile?.id || authMode !== 'supabase' || !isSupabaseConfigured || isTestEnv) {
+      return;
+    }
+    const unsubscribeNotifs = supabaseService.subscribeToUserNotifications(profile.id, (notif) => {
+      demoStore.receiveExternalNotification(notif);
+    });
+    return () => {
+      unsubscribeNotifs();
+    };
+  }, [profile?.id, authMode]);
 
   const signIn = async (
     email: string,

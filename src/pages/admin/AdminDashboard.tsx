@@ -433,24 +433,24 @@ export const AdminDashboard: React.FC = () => {
         </div>
 
         {/* Navigation Tabs */}
-        <div className="flex items-center gap-2 border-b border-[#262626] pb-2 text-sm font-semibold">
+        <div className="bg-[#111114] p-1 rounded-xl border border-white/[0.08] flex flex-wrap items-center gap-1 text-xs font-semibold">
           <button
             onClick={() => setActiveTab('overview')}
-            className={`px-3 py-1.5 rounded-lg transition-colors ${
-              activeTab === 'overview' ? 'bg-[#C7FF4A] text-[#050505] shadow-xs' : 'text-[#A1A1AA] hover:bg-[#141414]'
+            className={`px-3.5 py-2 rounded-lg transition-colors cursor-pointer ${
+              activeTab === 'overview' ? 'bg-[#C7FF4A] text-[#050505]' : 'text-[#A1A1AA] hover:text-white hover:bg-white/[0.04]'
             }`}
           >
             Overview
           </button>
           <button
             onClick={() => setActiveTab('mentors')}
-            className={`px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 ${
-              activeTab === 'mentors' ? 'bg-[#C7FF4A] text-[#050505] shadow-xs' : 'text-[#A1A1AA] hover:bg-[#141414]'
+            className={`px-3.5 py-2 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer ${
+              activeTab === 'mentors' ? 'bg-[#C7FF4A] text-[#050505]' : 'text-[#A1A1AA] hover:text-white hover:bg-white/[0.04]'
             }`}
           >
             <span>Mentor Approvals</span>
             {pendingMentors.length > 0 && (
-              <span className="w-5 h-5 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center">
+              <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] font-mono tabular-nums">
                 {pendingMentors.length}
               </span>
             )}
@@ -486,13 +486,13 @@ export const AdminDashboard: React.FC = () => {
           </button>
           <button
             onClick={() => setActiveTab('database')}
-            className={`px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 ${
-              activeTab === 'database' ? 'bg-[#C7FF4A] text-[#050505] shadow-xs' : 'text-[#A1A1AA] hover:bg-[#141414]'
+            className={`px-3.5 py-2 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer ${
+              activeTab === 'database' ? 'bg-[#C7FF4A] text-[#050505]' : 'text-[#A1A1AA] hover:text-white hover:bg-white/[0.04]'
             }`}
           >
-            <Database className="w-4 h-4 text-emerald-400" />
-            <span>Database & Security Inspector</span>
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <Database className="w-3.5 h-3.5 text-emerald-400" />
+            <span>Database &amp; Security Inspector</span>
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
           </button>
         </div>
 
@@ -566,10 +566,10 @@ export const AdminDashboard: React.FC = () => {
                   {pendingOpportunities.map((opp) => (
                     <div
                       key={opp.id}
-                      className="p-3.5 rounded-xl border border-[#262626] bg-[#050505] flex items-center justify-between gap-3"
+                      className="p-3.5 rounded-xl border border-white/[0.08] bg-[#18181C] flex items-center justify-between gap-3"
                     >
                       <div>
-                        <h4 className="text-xs font-bold text-white">{opp.title}</h4>
+                        <h4 className="text-xs font-semibold text-white">{opp.title}</h4>
                         <p className="text-[11px] text-[#A1A1AA]">
                           {opp.company} • {opp.location}
                         </p>
@@ -579,7 +579,7 @@ export const AdminDashboard: React.FC = () => {
                           size="sm"
                           variant="outline"
                           onClick={() => handleModerateOpportunity(opp.id, 'rejected')}
-                          className="text-xs text-rose-600"
+                          className="text-xs text-rose-400"
                         >
                           Reject
                         </Button>
@@ -602,9 +602,9 @@ export const AdminDashboard: React.FC = () => {
 
         {/* Tab 2: Mentor Approvals */}
         {activeTab === 'mentors' && (
-          <div className="bg-[#0C0C0C] rounded-xl border border-[#262626] p-6 shadow-xs space-y-4">
-            <h3 className="text-base font-bold text-white">Alumni Mentor Verification Queue</h3>
-            <div className="divide-y divide-[#1C1C1C]">
+          <div className="surface-panel rounded-xl p-6 space-y-4">
+            <h3 className="text-base font-semibold text-white">Alumni Mentor Verification Queue</h3>
+            <div className="divide-y divide-white/[0.06]">
               {state.mentorProfiles.map((m) => {
                 const p = state.profiles.find((prof) => prof.id === m.profile_id);
                 if (!p) return null;
@@ -614,7 +614,7 @@ export const AdminDashboard: React.FC = () => {
                       <img
                         src={p.avatar_path}
                         alt={p.full_name}
-                        className="w-12 h-12 rounded-full object-cover border border-[#262626] shrink-0"
+                        className="w-11 h-11 rounded-xl object-cover border border-white/[0.1] shrink-0"
                       />
                       <div>
                         <div className="flex items-center gap-2">
@@ -672,12 +672,12 @@ export const AdminDashboard: React.FC = () => {
 
         {/* Tab 3: User Directory */}
         {activeTab === 'users' && (
-          <div className="bg-[#0C0C0C] rounded-xl border border-[#262626] p-6 shadow-xs space-y-6">
+          <div className="surface-panel rounded-xl p-6 space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h3 className="text-base font-bold text-white">All Registered Accounts</h3>
+                <h3 className="text-base font-semibold text-white">All Registered Accounts</h3>
                 <p className="text-xs text-[#A1A1AA]">
-                  {state.profiles.length} total users in active database • Zero fake accounts required
+                  {state.profiles.length} total users in active database
                 </p>
               </div>
 
@@ -709,7 +709,7 @@ export const AdminDashboard: React.FC = () => {
                   Backup JSON
                 </Button>
 
-                <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-[#262626] bg-[#0C0C0C] hover:bg-[#050505] text-[#D4D4D8] shadow-xs">
+                <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-white/[0.1] bg-[#18181C] hover:bg-white/[0.06] text-[#D4D4D8] transition-colors">
                   <Upload className="w-3.5 h-3.5 text-[#A1A1AA]" />
                   <span>Restore JSON</span>
                   <input type="file" accept=".json" onChange={handleImportJson} className="hidden" />
@@ -718,18 +718,18 @@ export const AdminDashboard: React.FC = () => {
             </div>
 
             {/* Clean Database Controls & Role Filters */}
-            <div className="p-3 bg-[#050505] rounded-xl border border-[#262626] flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs">
-              <div className="flex flex-wrap items-center gap-2">
+            <div className="p-3 bg-[#18181C] rounded-xl border border-white/[0.08] flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs">
+              <div className="flex flex-wrap items-center gap-1.5">
                 {(['all', 'student', 'mentor', 'admin'] as const).map((r) => {
                   const count = r === 'all' ? state.profiles.length : state.profiles.filter((p) => p.role === r).length;
                   return (
                     <button
                       key={r}
                       onClick={() => setUserRoleFilter(r)}
-                      className={`px-3 py-1 rounded-lg text-[11px] font-mono uppercase tracking-wider font-semibold transition-colors ${
+                      className={`px-3 py-1 rounded-lg text-[11px] font-mono uppercase tracking-wider font-semibold transition-colors cursor-pointer ${
                         userRoleFilter === r
                           ? 'bg-[#C7FF4A] text-[#050505]'
-                          : 'bg-[#0C0C0C] text-[#A1A1AA] border border-[#262626] hover:text-white'
+                          : 'bg-[#111114] text-[#A1A1AA] border border-white/[0.08] hover:text-white'
                       }`}
                     >
                       {r === 'all' ? 'All Users' : r === 'admin' ? 'Faculty / Admin' : `${r}s`} ({count})
@@ -746,7 +746,7 @@ export const AdminDashboard: React.FC = () => {
                     value={userSearchQuery}
                     onChange={(e) => setUserSearchQuery(e.target.value)}
                     placeholder="Filter by name or email..."
-                    className="pl-8 pr-3 py-1 text-xs rounded-lg bg-[#0C0C0C] border border-[#262626] text-white focus:outline-none focus:border-[#C7FF4A]"
+                    className="pl-8 pr-3 py-1 text-xs rounded-lg bg-[#111114] border border-white/[0.08] text-white focus:outline-none focus:border-[#C7FF4A]/60"
                   />
                 </div>
                 <button
@@ -756,7 +756,7 @@ export const AdminDashboard: React.FC = () => {
                       toast.info('Reset to 0 profiles. Clean slate active.', 'Database Wiped');
                     }
                   }}
-                  className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#0C0C0C] border border-rose-500/30 text-rose-300 hover:bg-rose-500/10 transition-colors"
+                  className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#111114] border border-rose-500/30 text-rose-300 hover:bg-rose-500/10 transition-colors cursor-pointer"
                 >
                   Wipe Slate (0 Users)
                 </button>
@@ -772,9 +772,9 @@ export const AdminDashboard: React.FC = () => {
                 onAction={() => openProvisionForRole('student')}
               />
             ) : (
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto rounded-lg border border-white/[0.06]">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#050505] text-[#A1A1AA] font-semibold border-b border-[#262626]">
+                  <thead className="bg-[#18181C] text-[#A1A1AA] font-semibold border-b border-white/[0.08]">
                     <tr>
                       <th className="p-3">User</th>
                       <th className="p-3">Role</th>
@@ -784,7 +784,7 @@ export const AdminDashboard: React.FC = () => {
                       <th className="p-3 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#1C1C1C]">
+                  <tbody className="divide-y divide-white/[0.06]">
                     {state.profiles
                       .filter((p) => (userRoleFilter === 'all' ? true : p.role === userRoleFilter))
                       .filter((p) => {
@@ -793,12 +793,12 @@ export const AdminDashboard: React.FC = () => {
                         return p.full_name.toLowerCase().includes(q) || (p.email || '').toLowerCase().includes(q);
                       })
                       .map((p) => (
-                      <tr key={p.id} className="hover:bg-[#050505]">
+                      <tr key={p.id} className="hover:bg-white/[0.02] transition-colors">
                         <td className="p-3 font-semibold text-white flex items-center gap-2">
                           <img
                             src={p.avatar_path}
                             alt={p.full_name}
-                            className="w-7 h-7 rounded-full object-cover border border-[#262626]"
+                            className="w-7 h-7 rounded-lg object-cover border border-white/[0.1]"
                           />
                           <div>
                             <span className="block">{p.full_name}</span>
@@ -811,7 +811,7 @@ export const AdminDashboard: React.FC = () => {
                           </Badge>
                         </td>
                         <td className="p-3 text-[#A1A1AA]">{p.department}</td>
-                        <td className="p-3 text-[#A1A1AA]">{p.graduation_year || 'N/A'}</td>
+                        <td className="p-3 text-[#A1A1AA] tabular-nums">{p.graduation_year || 'N/A'}</td>
                         <td className="p-3">
                           <Badge size="sm" variant={p.account_status === 'active' ? 'success' : 'danger'}>
                             {p.account_status}
@@ -820,14 +820,14 @@ export const AdminDashboard: React.FC = () => {
                         <td className="p-3 text-right space-x-2">
                           <button
                             onClick={() => openPasswordModal({ id: p.id, full_name: p.full_name, email: p.email })}
-                            className="text-xs font-semibold text-[#22D3EE] hover:underline"
+                            className="text-xs font-semibold text-zinc-300 hover:text-white cursor-pointer"
                           >
                             Password
                           </button>
                           {p.role !== 'admin' && (
                             <button
                               onClick={() => handleToggleUserStatus(p.id, p.account_status)}
-                              className="text-xs font-semibold text-[#C7FF4A] hover:underline"
+                              className="text-xs font-semibold text-[#C7FF4A] hover:underline cursor-pointer"
                             >
                               {p.account_status === 'active' ? 'Suspend' : 'Reactivate'}
                             </button>
@@ -835,7 +835,7 @@ export const AdminDashboard: React.FC = () => {
                           {p.id !== user?.id && (
                             <button
                               onClick={() => handleDeleteUser(p.id, p.full_name)}
-                              className="text-xs font-semibold text-rose-400 hover:text-rose-300"
+                              className="text-xs font-semibold text-rose-400 hover:text-rose-300 cursor-pointer"
                             >
                               Remove
                             </button>
@@ -852,10 +852,10 @@ export const AdminDashboard: React.FC = () => {
 
         {/* Tab: Job Moderation */}
         {activeTab === 'opportunities' && (
-          <div className="bg-[#0C0C0C] rounded-xl border border-[#262626] p-6 shadow-xs space-y-6">
+          <div className="surface-panel rounded-xl p-6 space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h3 className="text-base font-bold text-white">Career Opportunity Moderation</h3>
+                <h3 className="text-base font-semibold text-white">Career Opportunity Moderation</h3>
                 <p className="text-xs text-[#A1A1AA]">
                   Review and moderate job and internship postings submitted by verified alumni mentors.
                 </p>

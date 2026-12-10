@@ -303,7 +303,7 @@ export const FeedPage: React.FC = () => {
           {/* ================= MIDDLE COLUMN ================= */}
           <div className="lg:col-span-6 space-y-4">
             {/* Post Composer Box */}
-            <div className="bg-[#0C0C0C] rounded-2xl border border-[#262626] p-4 shadow-xl">
+            <div className="surface-panel rounded-xl p-4">
               <div className="flex items-start gap-3">
                 <img
                   src={
@@ -311,7 +311,7 @@ export const FeedPage: React.FC = () => {
                     'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'
                   }
                   alt={profile?.full_name}
-                  className="w-10 h-10 rounded-xl object-cover shrink-0 border border-[#262626]"
+                  className="w-10 h-10 rounded-xl object-cover shrink-0 border border-white/[0.1]"
                 />
                 <div className="flex-1 min-w-0">
                   <textarea
@@ -319,7 +319,7 @@ export const FeedPage: React.FC = () => {
                     value={postContent}
                     onChange={(e) => setPostContent(e.target.value)}
                     placeholder="Share a win, ask for career advice, or post an Atria referral..."
-                    className="w-full text-sm bg-[#141414] border border-[#262626] rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-[#C7FF4A] text-white resize-none transition-all placeholder:text-[#71717A]"
+                    className="w-full text-sm bg-[#18181C] border border-white/[0.08] rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-[#C7FF4A]/60 text-white resize-none transition-all placeholder:text-[#71717A]"
                   />
 
                   {showMediaInput && (
@@ -329,7 +329,7 @@ export const FeedPage: React.FC = () => {
                         value={mediaUrl}
                         onChange={(e) => setMediaUrl(e.target.value)}
                         placeholder="Paste image or project screenshot URL (https://...)"
-                        className="flex-1 text-xs px-3 py-1.5 bg-[#141414] border border-[#262626] rounded-lg text-white focus:outline-none focus:border-[#C7FF4A]"
+                        className="flex-1 text-xs px-3 py-1.5 bg-[#18181C] border border-white/[0.08] rounded-lg text-white focus:outline-none focus:border-[#C7FF4A]/60"
                       />
                       <button
                         type="button"
@@ -345,8 +345,8 @@ export const FeedPage: React.FC = () => {
                   )}
 
                   {showPollInput && (
-                    <div className="mt-2 p-3 rounded-xl bg-[#141414] border border-[#8B5CF6]/40 space-y-2">
-                      <div className="flex items-center justify-between text-xs font-mono text-[#C4B5FD]">
+                    <div className="mt-2 p-3 rounded-xl bg-[#18181C] border border-white/[0.1] space-y-2">
+                      <div className="flex items-center justify-between text-xs font-mono text-[#C7FF4A]">
                         <span>Campus Poll</span>
                         <button
                           type="button"
@@ -361,7 +361,7 @@ export const FeedPage: React.FC = () => {
                         value={pollQuestion}
                         onChange={(e) => setPollQuestion(e.target.value)}
                         placeholder="Poll question (e.g., Best tech stack for ASIP Capstone?)"
-                        className="w-full text-xs px-3 py-1.5 bg-[#0C0C0C] border border-[#262626] rounded-lg text-white focus:outline-none focus:border-[#C7FF4A]"
+                        className="w-full text-xs px-3 py-1.5 bg-[#111114] border border-white/[0.08] rounded-lg text-white focus:outline-none focus:border-[#C7FF4A]/60"
                       />
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         <input
@@ -369,35 +369,35 @@ export const FeedPage: React.FC = () => {
                           value={pollOpt1}
                           onChange={(e) => setPollOpt1(e.target.value)}
                           placeholder="Option 1"
-                          className="text-xs px-2.5 py-1.5 bg-[#0C0C0C] border border-[#262626] rounded-lg text-white focus:outline-none"
+                          className="text-xs px-2.5 py-1.5 bg-[#111114] border border-white/[0.08] rounded-lg text-white focus:outline-none focus:border-[#C7FF4A]/60"
                         />
                         <input
                           type="text"
                           value={pollOpt2}
                           onChange={(e) => setPollOpt2(e.target.value)}
                           placeholder="Option 2"
-                          className="text-xs px-2.5 py-1.5 bg-[#0C0C0C] border border-[#262626] rounded-lg text-white focus:outline-none"
+                          className="text-xs px-2.5 py-1.5 bg-[#111114] border border-white/[0.08] rounded-lg text-white focus:outline-none focus:border-[#C7FF4A]/60"
                         />
                         <input
                           type="text"
                           value={pollOpt3}
                           onChange={(e) => setPollOpt3(e.target.value)}
                           placeholder="Option 3 (optional)"
-                          className="text-xs px-2.5 py-1.5 bg-[#0C0C0C] border border-[#262626] rounded-lg text-white focus:outline-none"
+                          className="text-xs px-2.5 py-1.5 bg-[#111114] border border-white/[0.08] rounded-lg text-white focus:outline-none focus:border-[#C7FF4A]/60"
                         />
                       </div>
                     </div>
                   )}
 
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#1C1C1C]">
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.06]">
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() => setShowMediaInput((prev) => !prev)}
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                           showMediaInput || mediaUrl
                             ? 'bg-[#C7FF4A]/15 text-[#C7FF4A] border border-[#C7FF4A]/30'
-                            : 'text-[#A1A1AA] hover:text-white hover:bg-[#141414]'
+                            : 'text-[#A1A1AA] hover:text-white hover:bg-[#18181C]'
                         }`}
                       >
                         <ImageIcon className="w-4 h-4 text-[#C7FF4A]" />
@@ -407,20 +407,20 @@ export const FeedPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setShowPollInput((prev) => !prev)}
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                           showPollInput
-                            ? 'bg-[#8B5CF6]/20 text-[#C4B5FD] border border-[#8B5CF6]/40'
-                            : 'text-[#A1A1AA] hover:text-white hover:bg-[#141414]'
+                            ? 'bg-[#C7FF4A]/15 text-[#C7FF4A] border border-[#C7FF4A]/30'
+                            : 'text-[#A1A1AA] hover:text-white hover:bg-[#18181C]'
                         }`}
                       >
-                        <BarChart2 className="w-4 h-4 text-[#22D3EE]" />
+                        <BarChart2 className="w-4 h-4 text-zinc-300" />
                         <span>Poll</span>
                       </button>
 
                       <select
                         value={postType}
                         onChange={(e) => setPostType(e.target.value as any)}
-                        className="text-xs font-semibold bg-[#141414] border border-[#262626] rounded-xl px-2.5 py-1.5 text-[#F5F5F5] focus:outline-none focus:border-[#C7FF4A]"
+                        className="text-xs font-semibold bg-[#18181C] border border-white/[0.08] rounded-lg px-2.5 py-1.5 text-[#F5F5F5] focus:outline-none focus:border-[#C7FF4A]/60"
                       >
                         <option value="general">General</option>
                         <option value="milestone">Milestone / Win</option>
@@ -448,9 +448,9 @@ export const FeedPage: React.FC = () => {
             {/* Post Feed Items */}
             <div className="space-y-4">
               {filteredPosts.length === 0 ? (
-                <div className="bg-[#0C0C0C] rounded-2xl border border-[#262626] p-8 text-center">
-                  <Sparkles className="w-8 h-8 text-[#C7FF4A] mx-auto mb-2" />
-                  <h4 className="text-sm font-bold text-white">No posts found in this category</h4>
+                <div className="surface-panel rounded-xl p-8 text-center">
+                  <Sparkles className="w-7 h-7 text-[#C7FF4A] mx-auto mb-2" />
+                  <h4 className="text-sm font-semibold text-white">No posts found in this category</h4>
                   <p className="text-xs text-[#A1A1AA] mt-1">
                     Be the first from Atria Institute of Technology to post!
                   </p>
@@ -466,7 +466,7 @@ export const FeedPage: React.FC = () => {
                     <article
                       key={post.id}
                       id={post.id}
-                      className="bg-[#0C0C0C] rounded-2xl border border-[#262626] hover:border-[#383838] overflow-hidden transition-all duration-150 shadow-lg"
+                      className="surface-panel rounded-xl hover:border-white/[0.14] overflow-hidden transition-all duration-150"
                     >
                       {/* Post Header */}
                       <div className="p-4 flex items-start justify-between gap-3">
@@ -478,19 +478,19 @@ export const FeedPage: React.FC = () => {
                                 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'
                               }
                               alt={author?.full_name || 'Author'}
-                              className="w-11 h-11 rounded-xl object-cover border border-[#262626] hover:opacity-90 transition-opacity shrink-0"
+                              className="w-11 h-11 rounded-xl object-cover border border-white/[0.1] hover:opacity-90 transition-opacity shrink-0"
                             />
                           </Link>
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <Link
                                 to={`/in/${author?.id || post.author_id}`}
-                                className="text-sm font-bold text-white hover:text-[#C7FF4A] transition-colors flex items-center gap-1"
+                                className="text-sm font-semibold text-white hover:text-[#C7FF4A] transition-colors flex items-center gap-1"
                               >
                                 <span>{author?.full_name || 'Atria Alum'}</span>
                                 <CheckCircle2 className="w-3.5 h-3.5 text-[#C7FF4A]" />
                               </Link>
-                              <span className="text-[10px] px-2 py-0.5 rounded-full font-mono font-semibold bg-[#141414] border border-[#262626] text-[#A1A1AA]">
+                              <span className="text-[10px] px-2 py-0.5 rounded-md font-mono font-semibold bg-[#18181C] border border-white/[0.08] text-[#A1A1AA]">
                                 {author?.role === 'mentor' ? 'Alumni Mentor' : 'Atria Student'}
                               </span>
                             </div>
@@ -534,7 +534,7 @@ export const FeedPage: React.FC = () => {
                         </p>
 
                         {post.media_url && (
-                          <div className="mt-3 rounded-xl overflow-hidden border border-[#262626] bg-[#141414] max-h-96">
+                          <div className="mt-3 rounded-xl overflow-hidden border border-white/[0.08] bg-[#18181C] max-h-96">
                             <img
                               src={post.media_url}
                               alt="Post attachment"
@@ -544,8 +544,8 @@ export const FeedPage: React.FC = () => {
                         )}
 
                         {post.poll && (
-                          <div className="mt-3 p-3.5 rounded-xl bg-[#141414] border border-[#262626] space-y-2">
-                            <p className="text-xs font-bold text-white">{post.poll.question}</p>
+                          <div className="mt-3 p-3.5 rounded-xl bg-[#18181C] border border-white/[0.08] space-y-2">
+                            <p className="text-xs font-semibold text-white">{post.poll.question}</p>
                             {(() => {
                               const totalVotes = post.poll.options.reduce((sum, o) => sum + o.votes.length, 0);
                               return (
@@ -560,8 +560,8 @@ export const FeedPage: React.FC = () => {
                                         onClick={() => user && demoStore.votePostPoll(post.id, opt.id, user.id)}
                                         className={`w-full relative overflow-hidden rounded-lg border px-3 py-2 text-left text-xs transition-all cursor-pointer ${
                                           voted
-                                            ? 'border-[#C7FF4A] text-white font-semibold'
-                                            : 'border-[#262626] text-[#D4D4D8] hover:border-[#8B5CF6]/50'
+                                            ? 'border-[#C7FF4A]/70 text-white font-semibold'
+                                            : 'border-white/[0.08] text-[#D4D4D8] hover:border-white/[0.2]'
                                         }`}
                                       >
                                         <div

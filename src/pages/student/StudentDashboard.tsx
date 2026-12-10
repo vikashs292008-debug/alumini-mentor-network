@@ -743,7 +743,7 @@ export const StudentDashboard: React.FC = () => {
                   </div>
 
                   <div className="text-center py-2">
-                    <div className="text-3xl font-black font-mono tracking-wider text-white">
+                    <div className="text-3xl font-bold font-mono tracking-wider tabular-nums text-white">
                       {String(Math.floor(sprintSecondsLeft / 60)).padStart(2, '0')}:
                       {String(sprintSecondsLeft % 60).padStart(2, '0')}
                     </div>
@@ -757,10 +757,10 @@ export const StudentDashboard: React.FC = () => {
                             setSprintDurationMins(mins);
                             setSprintSecondsLeft(mins * 60);
                           }}
-                          className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold cursor-pointer ${
+                          className={`px-2 py-0.5 rounded text-[10px] font-mono font-semibold cursor-pointer transition-colors ${
                             sprintDurationMins === mins
-                              ? 'bg-[#22D3EE]/20 text-[#22D3EE] border border-[#22D3EE]/40'
-                              : 'bg-[#0C0C0C] text-[#A1A1AA] border border-[#262626]'
+                              ? 'bg-[#C7FF4A]/15 text-[#C7FF4A] border border-[#C7FF4A]/40'
+                              : 'bg-[#111114] text-[#A1A1AA] border border-white/[0.08] hover:text-white'
                           }`}
                         >
                           {mins}m
@@ -773,7 +773,7 @@ export const StudentDashboard: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setSprintRunning((r) => !r)}
-                      className="flex-1 py-1.5 rounded-lg bg-[#C7FF4A] hover:bg-[#b8f53a] text-[#050505] text-xs font-bold flex items-center justify-center gap-1 cursor-pointer"
+                      className="flex-1 py-1.5 rounded-lg bg-[#C7FF4A] hover:bg-[#d5ff73] text-[#050505] text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer transition-colors"
                     >
                       {sprintRunning ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
                       <span>{sprintRunning ? 'Pause' : 'Start'}</span>
@@ -784,7 +784,7 @@ export const StudentDashboard: React.FC = () => {
                         setSprintRunning(false);
                         setSprintSecondsLeft(sprintDurationMins * 60);
                       }}
-                      className="p-1.5 rounded-lg bg-[#0C0C0C] border border-[#262626] text-[#A1A1AA] hover:text-white cursor-pointer"
+                      className="p-1.5 rounded-lg bg-[#111114] border border-white/[0.08] text-[#A1A1AA] hover:text-white cursor-pointer"
                       title="Reset timer"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
@@ -792,7 +792,7 @@ export const StudentDashboard: React.FC = () => {
                     <button
                       type="button"
                       onClick={handleCompleteSprintNow}
-                      className="px-2.5 py-1.5 rounded-lg bg-[#8B5CF6]/20 hover:bg-[#8B5CF6]/30 border border-[#8B5CF6]/40 text-[11px] font-bold text-[#C4B5FD] cursor-pointer"
+                      className="px-2.5 py-1.5 rounded-lg bg-[#18181C] hover:bg-white/[0.06] border border-white/[0.1] text-[11px] font-semibold text-zinc-200 cursor-pointer transition-colors"
                     >
                       Log +XP
                     </button>
@@ -803,12 +803,12 @@ export const StudentDashboard: React.FC = () => {
 
             {/* Live Job & Referral Radar Card (1-Click Track in Pipeline) */}
             {state.opportunities.filter((o) => o.moderation_status === 'approved').length > 0 && (
-              <div className="bg-[#0C0C0C] rounded-2xl border border-[#262626] p-6 shadow-xl space-y-4">
+              <div className="surface-panel rounded-xl p-5 space-y-4">
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-2">
-                      <Briefcase className="w-4 h-4 text-[#22D3EE]" />
-                      <h3 className="text-sm font-bold text-white uppercase tracking-wider font-mono">
+                      <Briefcase className="w-4 h-4 text-[#C7FF4A]" />
+                      <h3 className="text-xs font-semibold text-white uppercase tracking-wider font-mono">
                         Live Job &amp; Referral Radar
                       </h3>
                     </div>
@@ -873,18 +873,18 @@ export const StudentDashboard: React.FC = () => {
             {nextUpcomingSession ? (
               <div className="bg-gradient-to-r from-[#0C0C0C] to-[#141414] border border-[#C7FF4A]/40 text-white rounded-2xl p-6 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-6">
                 <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 rounded-xl bg-[#141414] flex items-center justify-center shrink-0 border border-[#262626]">
-                    <Video className="w-6 h-6 text-[#C7FF4A]" />
+                  <div className="w-12 h-12 rounded-xl bg-[#18181C] flex items-center justify-center shrink-0 border border-white/[0.08]">
+                    <Video className="w-5 h-5 text-[#C7FF4A]" />
                   </div>
                   <div>
-                    <span className="text-[10px] uppercase font-bold text-[#C7FF4A] tracking-wider font-mono">
+                    <span className="text-[10px] uppercase font-semibold text-[#C7FF4A] tracking-wider font-mono">
                       Next Confirmed Mentorship Consultation
                     </span>
-                    <h3 className="text-lg font-bold text-white mt-0.5">{nextUpcomingSession.title}</h3>
+                    <h3 className="text-lg font-semibold text-white mt-0.5">{nextUpcomingSession.title}</h3>
                     <p className="text-xs text-[#A1A1AA]">
                       With <strong className="text-white">{nextUpcomingSession.mentorName}</strong> ({nextUpcomingSession.mentorCompany})
                     </p>
-                    <p className="text-xs text-[#A1A1AA] flex items-center gap-1.5 mt-1 font-mono">
+                    <p className="text-xs text-[#A1A1AA] flex items-center gap-1.5 mt-1 font-mono tabular-nums">
                       <Clock className="w-3.5 h-3.5 text-[#C7FF4A]" />
                       <span>
                         {new Date(nextUpcomingSession.start_at).toLocaleDateString()} at{' '}
@@ -896,7 +896,7 @@ export const StudentDashboard: React.FC = () => {
 
                 <div className="flex flex-wrap items-center gap-3">
                   <button
-                    className="px-4 py-2 rounded-xl bg-[#C7FF4A] hover:bg-[#b5f530] text-[#050505] font-bold shadow-lg flex items-center gap-2 text-xs transition-colors cursor-pointer"
+                    className="px-4 py-2 rounded-lg bg-[#C7FF4A] hover:bg-[#d5ff73] text-[#050505] font-semibold flex items-center gap-2 text-xs transition-colors cursor-pointer"
                     onClick={() => setActiveVideoSession(nextUpcomingSession)}
                   >
                     <Video className="w-4 h-4" />
@@ -909,7 +909,7 @@ export const StudentDashboard: React.FC = () => {
                       demoStore.getOrCreateConversation(user.id, nextUpcomingSession.mentor_id);
                       navigate('/student/messages');
                     }}
-                    className="px-3.5 py-2 rounded-xl bg-[#141414] hover:bg-[#1C1C1C] border border-[#8B5CF6]/40 text-xs font-semibold text-[#C4B5FD] transition-colors cursor-pointer"
+                    className="px-3.5 py-2 rounded-lg bg-[#18181C] hover:bg-white/[0.06] border border-white/[0.1] text-xs font-semibold text-zinc-200 transition-colors cursor-pointer"
                   >
                     Message Mentor
                   </button>
@@ -918,12 +918,12 @@ export const StudentDashboard: React.FC = () => {
             ) : null}
 
             {/* Mentor Posts & Published Programs Live Board */}
-            <div className="bg-[#0C0C0C] rounded-2xl border border-[#262626] p-6 shadow-xl space-y-5">
+            <div className="surface-panel rounded-xl p-5 space-y-5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-2">
                     <Megaphone className="w-4 h-4 text-[#C7FF4A]" />
-                    <h3 className="text-sm font-bold text-white uppercase tracking-wider font-mono">
+                    <h3 className="text-xs font-semibold text-white uppercase tracking-wider font-mono">
                       Mentor Updates, Posts &amp; Programs
                     </h3>
                   </div>
@@ -933,7 +933,7 @@ export const StudentDashboard: React.FC = () => {
                 </div>
                 <Link
                   to="/feed"
-                  className="text-xs font-mono font-bold text-[#C7FF4A] hover:underline flex items-center gap-1"
+                  className="text-xs font-mono font-semibold text-[#C7FF4A] hover:underline flex items-center gap-1"
                 >
                   <span>Open Full Feed</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -942,12 +942,12 @@ export const StudentDashboard: React.FC = () => {
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 {/* Published Programs & Workshops */}
-                <div className="bg-[#141414] border border-[#262626] rounded-xl p-4 space-y-3">
+                <div className="bg-[#18181C]/70 border border-white/[0.08] rounded-xl p-4 space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-mono uppercase tracking-wider font-bold text-[#22D3EE]">
+                    <span className="text-[11px] font-mono uppercase tracking-wider font-semibold text-zinc-300">
                       Active Mentor Programs &amp; Workshops
                     </span>
-                    <span className="text-[10px] font-mono text-[#A1A1AA]">
+                    <span className="text-[10px] font-mono text-[#A1A1AA] tabular-nums">
                       {state.events.length} active
                     </span>
                   </div>
@@ -966,7 +966,7 @@ export const StudentDashboard: React.FC = () => {
                         return (
                           <div
                             key={ev.id}
-                            className="p-3 rounded-lg bg-[#0C0C0C] border border-[#262626] space-y-2"
+                            className="p-3 rounded-lg bg-[#111114] border border-white/[0.06] space-y-2"
                           >
                             <div className="flex items-start justify-between gap-2">
                               <div>
@@ -995,16 +995,16 @@ export const StudentDashboard: React.FC = () => {
                                     }
                                   }
                                 }}
-                                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0 cursor-pointer transition-colors ${
+                                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold shrink-0 cursor-pointer transition-colors ${
                                   isRegistered
                                     ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                                    : 'bg-[#C7FF4A] text-[#050505] hover:bg-[#b8f53a]'
+                                    : 'bg-[#C7FF4A] text-[#050505] hover:bg-[#d5ff73]'
                                 }`}
                               >
                                 {isRegistered ? 'Registered' : 'Join Program'}
                               </button>
                             </div>
-                            <div className="flex items-center justify-between text-[10px] font-mono text-[#71717A] pt-1 border-t border-[#1C1C1C]">
+                            <div className="flex items-center justify-between text-[10px] font-mono text-[#71717A] pt-1 border-t border-white/[0.06]">
                               <span>Host: {organizer?.full_name || 'Alumni Mentor'}</span>
                               <span>{ev.registered_count} joined • {ev.location}</span>
                             </div>
@@ -1016,12 +1016,12 @@ export const StudentDashboard: React.FC = () => {
                 </div>
 
                 {/* Live Mentor Feed Posts */}
-                <div className="bg-[#141414] border border-[#262626] rounded-xl p-4 space-y-3">
+                <div className="bg-[#18181C]/70 border border-white/[0.08] rounded-xl p-4 space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-mono uppercase tracking-wider font-bold text-[#C4B5FD]">
+                    <span className="text-[11px] font-mono uppercase tracking-wider font-semibold text-zinc-300">
                       Latest Posts from Mentors
                     </span>
-                    <span className="text-[10px] font-mono text-[#A1A1AA]">
+                    <span className="text-[10px] font-mono text-[#A1A1AA] tabular-nums">
                       {
                         state.posts.filter(
                           (p) => state.profiles.find((prof) => prof.id === p.author_id)?.role === 'mentor'
@@ -1049,14 +1049,14 @@ export const StudentDashboard: React.FC = () => {
                           return (
                             <div
                               key={post.id}
-                              className="p-3 rounded-lg bg-[#0C0C0C] border border-[#262626] space-y-1.5"
+                              className="p-3 rounded-lg bg-[#111114] border border-white/[0.06] space-y-1.5"
                             >
                               <div className="flex items-center justify-between gap-2">
                                 <div className="flex items-center gap-2 min-w-0">
                                   <img
                                     src={author?.avatar_path || 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=100'}
                                     alt={author?.full_name || 'Mentor'}
-                                    className="w-6 h-6 rounded-full object-cover border border-[#262626]"
+                                    className="w-6 h-6 rounded-full object-cover border border-white/[0.1]"
                                   />
                                   <span className="text-xs font-bold text-white truncate">
                                     {author?.full_name || 'Alumni Mentor'}

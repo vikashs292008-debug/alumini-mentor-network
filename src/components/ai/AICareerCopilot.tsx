@@ -482,23 +482,23 @@ export const AICareerCopilot: React.FC = () => {
           return (
             <div
               key={p.key}
-              className="my-2 rounded-xl bg-[#050505] border border-[#262626] overflow-hidden"
+              className="my-2 rounded-xl bg-[#09090B] border border-white/[0.08] overflow-hidden"
             >
-              <div className="bg-[#141414] px-3 py-1.5 border-b border-[#262626] flex items-center justify-between text-[11px] font-mono text-[#A1A1AA]">
+              <div className="bg-[#18181C] px-3 py-1.5 border-b border-white/[0.08] flex items-center justify-between text-[11px] font-mono text-[#A1A1AA]">
                 <div className="flex items-center gap-1.5">
                   <Terminal className="w-3.5 h-3.5 text-[#C7FF4A]" />
-                  <span className="uppercase text-[#C7FF4A] font-bold">{p.lang}</span>
+                  <span className="uppercase text-[#C7FF4A] font-semibold">{p.lang}</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => handleCopyCode(p.key!, p.code!)}
-                  className="flex items-center gap-1 px-2 py-0.5 rounded bg-[#050505] hover:bg-[#262626] text-[#F5F5F5] hover:text-[#C7FF4A] transition-colors"
+                  className="flex items-center gap-1 px-2 py-0.5 rounded bg-[#111114] hover:bg-white/[0.08] text-[#F5F5F5] hover:text-[#C7FF4A] transition-colors cursor-pointer"
                 >
                   {isCopied ? <Check className="w-3 h-3 text-[#C7FF4A]" /> : <Copy className="w-3 h-3" />}
                   <span>{isCopied ? 'Copied' : 'Copy Code'}</span>
                 </button>
               </div>
-              <div className="p-3 overflow-x-auto font-mono text-xs text-[#E4E4E7] bg-[#050505]">
+              <div className="p-3 overflow-x-auto font-mono text-xs text-[#E4E4E7] bg-[#09090B]">
                 <pre className="m-0 whitespace-pre">{p.code}</pre>
               </div>
             </div>
@@ -524,42 +524,39 @@ export const AICareerCopilot: React.FC = () => {
         {!isOpen && (
           <button
             onClick={() => setIsOpen(true)}
-            className="group relative flex items-center gap-2.5 px-4 py-3 bg-[#0C0C0C] border border-[#262626] hover:border-[#C7FF4A] text-[#F5F5F5] rounded-full shadow-2xl transition-all duration-300 transform hover:scale-105 active:scale-95 glow-lime-subtle cursor-pointer font-mono"
+            className="group relative flex items-center gap-2 px-4 py-2.5 bg-[#111114] border border-white/[0.12] hover:border-[#C7FF4A]/60 text-[#F5F5F5] rounded-full shadow-2xl transition-all duration-200 hover:-translate-y-0.5 active:scale-95 cursor-pointer font-mono"
             title="Open Atria AI Career Copilot"
           >
-            <div className="relative">
-              <Sparkles className="w-5 h-5 text-[#C7FF4A] animate-pulse" />
-            </div>
-            <span className="text-xs uppercase tracking-wider font-bold hidden sm:inline text-white">
+            <Sparkles className="w-4 h-4 text-[#C7FF4A]" />
+            <span className="text-xs uppercase tracking-wider font-semibold hidden sm:inline text-white">
               AI Copilot
             </span>
-            <span className="w-2 h-2 rounded-full bg-[#C7FF4A] animate-ping absolute -top-0.5 -right-0.5" />
-            <span className="w-2 h-2 rounded-full bg-[#C7FF4A] absolute -top-0.5 -right-0.5" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[#C7FF4A]" />
           </button>
         )}
 
-        {/* Expanded Luxury-Tech Copilot Window */}
+        {/* Expanded Precision Studio Copilot Window */}
         {isOpen && (
           <div
             ref={windowRef}
-            className={`bg-[#0C0C0C] border border-[#262626] rounded-2xl shadow-2xl flex flex-col overflow-hidden text-[#F5F5F5] transition-all duration-300 font-sans ${
+            className={`glass-panel border border-white/[0.12] rounded-2xl shadow-2xl flex flex-col overflow-hidden text-[#F5F5F5] transition-all duration-200 font-sans ${
               isExpanded
                 ? 'w-[calc(100vw-1.5rem)] sm:w-[680px] h-[min(700px,calc(100dvh-3.5rem))] max-h-[92vh]'
                 : 'w-[calc(100vw-1.5rem)] sm:w-[460px] h-[min(560px,calc(100dvh-5.5rem))] max-h-[82vh]'
             }`}
           >
             {/* Header */}
-            <div className="bg-[#141414] border-b border-[#262626] p-3 sm:p-3.5 flex items-center justify-between gap-2 flex-shrink-0">
+            <div className="bg-[#111114] border-b border-white/[0.08] p-3 sm:p-3.5 flex items-center justify-between gap-2 flex-shrink-0">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#7C3AED]/20 to-[#06B6D4]/20 border border-[#8B5CF6]/40 flex items-center justify-center text-[#C7FF4A] flex-shrink-0">
+                <div className="w-8 h-8 rounded-xl bg-[#18181C] border border-white/[0.1] flex items-center justify-center text-[#C7FF4A] flex-shrink-0">
                   <Sparkles className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <h3 className="text-sm font-bold text-white tracking-tight truncate">
+                    <h3 className="text-sm font-semibold text-white tracking-tight truncate">
                       {isMentor ? 'Mentor Copilot' : 'Career Copilot'}
                     </h3>
-                    <span className="px-1.5 py-0.5 text-[9px] font-mono font-bold bg-[#8B5CF6]/15 text-[#C4B5FD] rounded border border-[#8B5CF6]/40 flex-shrink-0">
+                    <span className="px-1.5 py-0.5 text-[9px] font-mono font-semibold bg-[#18181C] text-zinc-300 rounded border border-white/[0.1] flex-shrink-0">
                       {activeModelLabel}
                     </span>
                   </div>
@@ -578,7 +575,7 @@ export const AICareerCopilot: React.FC = () => {
                     setProvider(next);
                     setActiveModelLabel(next === 'gemini' ? 'Gemini 3 Flash' : 'GPT-4o');
                   }}
-                  className="px-1.5 py-1 rounded-lg bg-[#0C0C0C] border border-[#262626] text-[10px] font-mono text-[#22D3EE] focus:outline-none"
+                  className="px-1.5 py-1 rounded-lg bg-[#18181C] border border-white/[0.08] text-[10px] font-mono text-zinc-200 focus:outline-none"
                   title="AI Engine"
                 >
                   <option value="gemini">Gemini 3</option>
@@ -587,7 +584,7 @@ export const AICareerCopilot: React.FC = () => {
                 <select
                   value={language}
                   onChange={(e) => setLanguage(e.target.value)}
-                  className="px-1.5 py-1 rounded-lg bg-[#0C0C0C] border border-[#262626] text-[10px] font-mono text-[#C7FF4A] focus:outline-none"
+                  className="px-1.5 py-1 rounded-lg bg-[#18181C] border border-white/[0.08] text-[10px] font-mono text-[#C7FF4A] focus:outline-none"
                   title="Select Copilot Response Language"
                 >
                   {['English', 'Hindi', 'Kannada', 'Tamil', 'Telugu', 'Spanish', 'German'].map((lang) => (
@@ -599,7 +596,7 @@ export const AICareerCopilot: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleDownloadTranscript}
-                  className="p-1.5 text-[#A1A1AA] hover:text-white rounded-lg hover:bg-[#262626] transition-colors"
+                  className="p-1.5 text-[#A1A1AA] hover:text-white rounded-lg hover:bg-white/[0.06] transition-colors cursor-pointer"
                   title="Download transcript (.md)"
                 >
                   <Download className="w-4 h-4" />
@@ -608,7 +605,7 @@ export const AICareerCopilot: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleClearHistory}
-                  className="p-1.5 text-[#A1A1AA] hover:text-white rounded-lg hover:bg-[#262626] transition-colors"
+                  className="p-1.5 text-[#A1A1AA] hover:text-white rounded-lg hover:bg-white/[0.06] transition-colors cursor-pointer"
                   title="Restart conversation"
                 >
                   <RotateCcw className="w-4 h-4" />
@@ -617,7 +614,7 @@ export const AICareerCopilot: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsExpanded((prev) => !prev)}
-                  className="p-1.5 text-[#A1A1AA] hover:text-white rounded-lg hover:bg-[#262626] transition-colors hidden sm:inline-flex"
+                  className="p-1.5 text-[#A1A1AA] hover:text-white rounded-lg hover:bg-white/[0.06] transition-colors hidden sm:inline-flex cursor-pointer"
                   title={isExpanded ? 'Restore size' : 'Expand window'}
                 >
                   {isExpanded ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
@@ -626,7 +623,7 @@ export const AICareerCopilot: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsOpen(false)}
-                  className="p-1.5 text-[#A1A1AA] hover:text-white rounded-lg hover:bg-[#262626] transition-colors"
+                  className="p-1.5 text-[#A1A1AA] hover:text-white rounded-lg hover:bg-white/[0.06] transition-colors cursor-pointer"
                   title="Minimize"
                 >
                   <Minus className="w-4 h-4" />
@@ -636,7 +633,7 @@ export const AICareerCopilot: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleClose}
-                  className="p-1.5 rounded-lg text-rose-400 sm:text-[#A1A1AA] sm:hover:text-rose-400 hover:bg-rose-950/40 hover:border-rose-500/40 border border-transparent transition-all cursor-pointer"
+                  className="p-1.5 rounded-lg text-rose-400 sm:text-[#A1A1AA] sm:hover:text-rose-400 hover:bg-rose-500/10 border border-transparent transition-all cursor-pointer"
                   title="Close AI Copilot (Esc)"
                   aria-label="Close"
                 >
@@ -646,7 +643,7 @@ export const AICareerCopilot: React.FC = () => {
             </div>
 
             {/* Mode Selector Tabs */}
-            <div className="bg-[#050505] p-1.5 flex items-center gap-1 overflow-x-auto border-b border-[#262626] text-xs flex-shrink-0 no-scrollbar">
+            <div className="bg-[#09090B] p-1.5 flex items-center gap-1 overflow-x-auto border-b border-white/[0.08] text-xs flex-shrink-0 no-scrollbar">
               {MODE_DEFINITIONS.map((m) => {
                 const Icon = m.icon;
                 const isActive = activeMode === m.id;
@@ -657,8 +654,8 @@ export const AICareerCopilot: React.FC = () => {
                     onClick={() => setActiveMode(m.id)}
                     className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-mono text-[11px] whitespace-nowrap transition-all cursor-pointer ${
                       isActive
-                        ? 'bg-[#C7FF4A] text-[#050505] font-bold shadow-xs'
-                        : 'text-[#A1A1AA] hover:text-white bg-[#0C0C0C] border border-[#262626]'
+                        ? 'bg-[#C7FF4A] text-[#050505] font-semibold'
+                        : 'text-[#A1A1AA] hover:text-white bg-[#111114] border border-white/[0.06]'
                     }`}
                   >
                     <Icon className="w-3.5 h-3.5" />
@@ -669,7 +666,7 @@ export const AICareerCopilot: React.FC = () => {
             </div>
 
             {/* Messages Body (scrollable & bounded) */}
-            <div className="flex-1 p-3 sm:p-3.5 overflow-y-auto space-y-3 bg-[#050505] min-h-0">
+            <div className="flex-1 p-3 sm:p-3.5 overflow-y-auto space-y-3 bg-[#09090B] min-h-0">
               {messages.map((m) => {
                 const isUser = m.sender === 'user';
                 const isSpeaking = speakingId === m.id;
@@ -680,10 +677,10 @@ export const AICareerCopilot: React.FC = () => {
                     className={`flex items-start gap-2 ${isUser ? 'flex-row-reverse' : ''}`}
                   >
                     <div
-                      className={`w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0 text-xs font-bold ${
+                      className={`w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0 text-xs font-semibold ${
                         isUser
-                          ? 'bg-[#262626] text-white'
-                          : 'bg-[#141414] text-[#C7FF4A] border border-[#262626]'
+                          ? 'bg-[#18181C] border border-white/[0.1] text-white'
+                          : 'bg-[#18181C] text-[#C7FF4A] border border-white/[0.1]'
                       }`}
                     >
                       {isUser ? <User className="w-3.5 h-3.5" /> : <Bot className="w-3.5 h-3.5" />}
@@ -691,10 +688,10 @@ export const AICareerCopilot: React.FC = () => {
 
                     <div className={`max-w-[88%] sm:max-w-[85%] flex flex-col ${isUser ? 'items-end' : 'items-start'}`}>
                       <div
-                        className={`p-3 rounded-2xl text-xs leading-relaxed overflow-hidden ${
+                        className={`p-3 rounded-xl text-xs leading-relaxed overflow-hidden ${
                           isUser
-                            ? 'bg-[#141414] border border-[#262626] text-white rounded-tr-none'
-                            : 'bg-[#0C0C0C] border border-[#262626] text-[#F5F5F5] rounded-tl-none shadow-xs'
+                            ? 'bg-[#18181C] border border-white/[0.1] text-white rounded-tr-none'
+                            : 'bg-[#111114] border border-white/[0.08] text-[#F5F5F5] rounded-tl-none'
                         }`}
                       >
                         {renderMessageContent(m.id, m.text)}
@@ -720,7 +717,7 @@ export const AICareerCopilot: React.FC = () => {
                             onClick={() => handleToggleSpeech(m.id, m.text)}
                             className={`text-[10px] flex items-center gap-1 transition-colors font-mono cursor-pointer ${
                               isSpeaking
-                                ? 'text-[#C7FF4A] font-bold animate-pulse'
+                                ? 'text-[#C7FF4A] font-semibold'
                                 : 'text-[#A1A1AA] hover:text-[#C7FF4A]'
                             }`}
                             title={isSpeaking ? 'Stop voice readout' : 'Listen to answer'}
@@ -732,7 +729,7 @@ export const AICareerCopilot: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => handleCreateTaskFromReply(m.text)}
-                            className="text-[10px] text-[#22D3EE] hover:underline flex items-center gap-1 transition-colors font-mono cursor-pointer"
+                            className="text-[10px] text-zinc-300 hover:text-white flex items-center gap-1 transition-colors font-mono cursor-pointer"
                             title="Turn top action item into a Kanban task"
                           >
                             <CheckSquare className="w-3 h-3" />
@@ -754,7 +751,7 @@ export const AICareerCopilot: React.FC = () => {
                               setIsOpen(false);
                               navigate('/focus');
                             }}
-                            className="text-[10px] text-[#C4B5FD] hover:underline flex items-center gap-1 transition-colors font-mono cursor-pointer"
+                            className="text-[10px] text-zinc-300 hover:text-white flex items-center gap-1 transition-colors font-mono cursor-pointer"
                           >
                             <Timer className="w-3 h-3" />
                             <span>Focus Sprint</span>
@@ -778,12 +775,12 @@ export const AICareerCopilot: React.FC = () => {
             </div>
 
             {/* Quick Starter Chips */}
-            <div className="p-2 border-t border-[#262626] bg-[#0C0C0C] overflow-x-auto flex gap-1.5 no-scrollbar flex-shrink-0">
+            <div className="p-2 border-t border-white/[0.08] bg-[#111114] overflow-x-auto flex gap-1.5 no-scrollbar flex-shrink-0">
               {(isMentor ? MENTOR_STARTER_PROMPTS : STARTER_PROMPTS_BY_MODE)[activeMode]?.map((p, idx) => (
                 <button
                   key={idx}
                   onClick={() => handleSendMessage(p)}
-                  className="whitespace-nowrap px-2.5 py-1 text-[11px] rounded-lg border border-[#262626] bg-[#141414] hover:border-[#8B5CF6] hover:text-white text-[#A1A1AA] transition-colors cursor-pointer font-sans"
+                  className="whitespace-nowrap px-2.5 py-1 text-[11px] rounded-lg border border-white/[0.08] bg-[#18181C] hover:border-white/[0.2] hover:text-white text-[#A1A1AA] transition-colors cursor-pointer font-sans"
                 >
                   {p}
                 </button>
@@ -796,19 +793,19 @@ export const AICareerCopilot: React.FC = () => {
                 e.preventDefault();
                 handleSendMessage(input);
               }}
-              className="p-2.5 border-t border-[#262626] bg-[#0C0C0C] flex items-center gap-2 flex-shrink-0"
+              className="p-2.5 border-t border-white/[0.08] bg-[#111114] flex items-center gap-2 flex-shrink-0"
             >
               <input
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder={`Ask Atria Copilot in ${activeMode.toUpperCase()} mode...`}
-                className="flex-1 px-3 py-2 text-xs rounded-xl border border-[#262626] bg-[#141414] text-white placeholder-[#52525B] focus:outline-none focus:border-[#C7FF4A] transition-colors"
+                className="flex-1 px-3 py-2 text-xs rounded-xl border border-white/[0.08] bg-[#18181C] text-white placeholder-[#52525B] focus:outline-none focus:border-[#C7FF4A]/60 transition-colors"
               />
               <button
                 type="submit"
                 disabled={!input.trim() || isLoading}
-                className="p-2 rounded-xl bg-[#C7FF4A] hover:bg-[#b8f53a] disabled:opacity-40 text-[#050505] transition-colors cursor-pointer"
+                className="p-2 rounded-xl bg-[#C7FF4A] hover:bg-[#d5ff73] disabled:opacity-40 text-[#050505] transition-colors cursor-pointer"
                 title="Send message"
               >
                 <Send className="w-4 h-4" />

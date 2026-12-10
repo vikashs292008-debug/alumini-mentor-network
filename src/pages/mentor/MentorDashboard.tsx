@@ -484,15 +484,15 @@ export const MentorDashboard: React.FC = () => {
             onClick={() => setActiveTab('feedback')}
             className={`p-4 rounded-xl border transition-all cursor-pointer ${
               activeTab === 'feedback'
-                ? 'bg-[#141414] border-[#C7FF4A] ring-1 ring-[#C7FF4A]/40'
-                : 'bg-[#0C0C0C] border-[#262626] hover:border-[#8B5CF6]/50'
+                ? 'bg-[#18181C] border-[#C7FF4A]/70 ring-1 ring-[#C7FF4A]/30'
+                : 'surface-panel hover:border-white/[0.14]'
             }`}
           >
             <div className="flex items-center justify-between mb-1">
-              <span className="text-xs font-mono uppercase tracking-wider text-[#A1A1AA]">Mentor Rating</span>
+              <span className="text-[11px] font-mono uppercase tracking-wider text-[#A1A1AA]">Mentor Rating</span>
               <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
             </div>
-            <p className="text-2xl font-bold text-amber-400">
+            <p className="text-2xl font-bold tabular-nums text-amber-400">
               {mentorProfile?.average_rating || 5.0}
             </p>
             <span className="text-[11px] text-[#71717A]">{myReviews.length} student reviews</span>
@@ -501,23 +501,23 @@ export const MentorDashboard: React.FC = () => {
 
         {/* Pending Verification Notice */}
         {mentorProfile?.verification_status !== 'approved' && (
-          <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 flex items-start gap-3 text-xs leading-relaxed">
+          <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-200 flex items-start gap-3 text-xs leading-relaxed">
             <AlertCircle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
             <div>
-              <span className="font-bold block text-sm text-white">Account Verification In Progress</span>
+              <span className="font-semibold block text-sm text-white">Account Verification In Progress</span>
               New alumni mentor profiles are verified by College Administrators to maintain network integrity. Once approved, you will appear in the directory and can accept booking requests.
             </div>
           </div>
         )}
 
-        {/* Unified Segmented Pill Tab Control (Matches Student & Admin Portals) */}
-        <div className="bg-[#0C0C0C] p-1.5 rounded-xl border border-[#262626] flex flex-wrap items-center gap-1.5">
+        {/* Unified Segmented Pill Tab Control */}
+        <div className="bg-[#111114] p-1 rounded-xl border border-white/[0.08] flex flex-wrap items-center gap-1">
           <button
             onClick={() => setActiveTab('overview')}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+            className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'overview'
                 ? 'bg-[#C7FF4A] text-[#050505]'
-                : 'text-[#A1A1AA] hover:text-white'
+                : 'text-[#A1A1AA] hover:text-white hover:bg-white/[0.04]'
             }`}
           >
             <Sparkles className="w-3.5 h-3.5" />
@@ -526,10 +526,10 @@ export const MentorDashboard: React.FC = () => {
 
           <button
             onClick={() => setActiveTab('requests')}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+            className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'requests'
                 ? 'bg-[#C7FF4A] text-[#050505]'
-                : 'text-[#A1A1AA] hover:text-white'
+                : 'text-[#A1A1AA] hover:text-white hover:bg-white/[0.04]'
             }`}
           >
             <Users className="w-3.5 h-3.5" />
@@ -538,10 +538,10 @@ export const MentorDashboard: React.FC = () => {
 
           <button
             onClick={() => setActiveTab('sessions')}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+            className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'sessions'
                 ? 'bg-[#C7FF4A] text-[#050505]'
-                : 'text-[#A1A1AA] hover:text-white'
+                : 'text-[#A1A1AA] hover:text-white hover:bg-white/[0.04]'
             }`}
           >
             <Calendar className="w-3.5 h-3.5" />
@@ -550,10 +550,10 @@ export const MentorDashboard: React.FC = () => {
 
           <button
             onClick={() => setActiveTab('availability')}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+            className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'availability'
                 ? 'bg-[#C7FF4A] text-[#050505]'
-                : 'text-[#A1A1AA] hover:text-white'
+                : 'text-[#A1A1AA] hover:text-white hover:bg-white/[0.04]'
             }`}
           >
             <Settings className="w-3.5 h-3.5" />
@@ -632,13 +632,13 @@ export const MentorDashboard: React.FC = () => {
                 </div>
               </div>
             ) : (
-              <div className="bg-[#0C0C0C] rounded-2xl border border-[#262626] p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div className="surface-panel rounded-xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-[#141414] border border-[#262626] flex items-center justify-center text-[#C7FF4A] shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-[#18181C] border border-white/[0.08] flex items-center justify-center text-[#C7FF4A] shrink-0">
                     <Calendar className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-bold text-white">No scheduled sessions for today</h3>
+                    <h3 className="text-sm font-semibold text-white">No scheduled sessions for today</h3>
                     <p className="text-xs text-[#A1A1AA]">
                       Accept pending student requests or configure office hours to open slots.
                     </p>
@@ -651,70 +651,70 @@ export const MentorDashboard: React.FC = () => {
             )}
 
             {/* Mentor Productivity & Impact Bento Suite */}
-            <div className="bg-[#0C0C0C] rounded-2xl border border-[#262626] p-6 shadow-xl space-y-4">
+            <div className="surface-panel rounded-xl p-5 space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-[#22D3EE] font-bold">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-400 font-semibold">
                     Mentor Productivity Suite
                   </span>
-                  <h3 className="text-base font-bold text-white">Quick Coaching &amp; Network Tools</h3>
+                  <h3 className="text-base font-semibold text-white">Quick Coaching &amp; Network Tools</h3>
                 </div>
                 <button
                   onClick={() => window.dispatchEvent(new CustomEvent('alumniconnect:open-copilot'))}
                   className="text-xs font-mono text-[#C7FF4A] hover:underline cursor-pointer"
                 >
-                  Open Gemini 3 Copilot →
+                  Open AI Copilot →
                 </button>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
                 <Link
                   to="/consultation-room"
-                  className="p-3.5 rounded-xl border border-[#262626] hover:border-[#8B5CF6] bg-[#141414] transition-all flex flex-col gap-2 group"
+                  className="p-3.5 rounded-xl border border-white/[0.08] hover:border-white/[0.2] bg-[#18181C]/80 transition-all flex flex-col gap-2 group"
                 >
-                  <Video className="w-5 h-5 text-[#C7FF4A]" />
+                  <Video className="w-4 h-4 text-[#C7FF4A]" />
                   <div>
-                    <div className="text-xs font-bold text-white group-hover:text-[#C7FF4A]">AI Scribe Room</div>
+                    <div className="text-xs font-semibold text-white group-hover:text-[#C7FF4A]">AI Scribe Room</div>
                     <div className="text-[10px] text-[#71717A] font-mono">Consented summaries</div>
                   </div>
                 </Link>
                 <Link
                   to="/referrals"
-                  className="p-3.5 rounded-xl border border-[#262626] hover:border-[#22D3EE] bg-[#141414] transition-all flex flex-col gap-2 group"
+                  className="p-3.5 rounded-xl border border-white/[0.08] hover:border-white/[0.2] bg-[#18181C]/80 transition-all flex flex-col gap-2 group"
                 >
-                  <Award className="w-5 h-5 text-[#22D3EE]" />
+                  <Award className="w-4 h-4 text-zinc-300" />
                   <div>
-                    <div className="text-xs font-bold text-white group-hover:text-[#22D3EE]">Referrals Desk</div>
+                    <div className="text-xs font-semibold text-white group-hover:text-[#C7FF4A]">Referrals Desk</div>
                     <div className="text-[10px] text-[#71717A] font-mono">Sponsor candidates</div>
                   </div>
                 </Link>
                 <Link
                   to="/opportunities"
-                  className="p-3.5 rounded-xl border border-[#262626] hover:border-[#8B5CF6] bg-[#141414] transition-all flex flex-col gap-2 group"
+                  className="p-3.5 rounded-xl border border-white/[0.08] hover:border-white/[0.2] bg-[#18181C]/80 transition-all flex flex-col gap-2 group"
                 >
-                  <Briefcase className="w-5 h-5 text-[#C4B5FD]" />
+                  <Briefcase className="w-4 h-4 text-zinc-300" />
                   <div>
-                    <div className="text-xs font-bold text-white group-hover:text-[#C4B5FD]">Post Jobs</div>
+                    <div className="text-xs font-semibold text-white group-hover:text-[#C7FF4A]">Post Jobs</div>
                     <div className="text-[10px] text-[#71717A] font-mono">{mentorProfile?.current_company || 'Company'} roles</div>
                   </div>
                 </Link>
                 <Link
                   to="/rooms"
-                  className="p-3.5 rounded-xl border border-[#262626] hover:border-[#C7FF4A] bg-[#141414] transition-all flex flex-col gap-2 group"
+                  className="p-3.5 rounded-xl border border-white/[0.08] hover:border-white/[0.2] bg-[#18181C]/80 transition-all flex flex-col gap-2 group"
                 >
-                  <MessagesSquare className="w-5 h-5 text-emerald-400" />
+                  <MessagesSquare className="w-4 h-4 text-emerald-400" />
                   <div>
-                    <div className="text-xs font-bold text-white group-hover:text-emerald-400">Discussion Rooms</div>
+                    <div className="text-xs font-semibold text-white group-hover:text-emerald-400">Discussion Rooms</div>
                     <div className="text-[10px] text-[#71717A] font-mono">Host topic AMAs</div>
                   </div>
                 </Link>
                 <Link
                   to="/skill-exchange"
-                  className="p-3.5 rounded-xl border border-[#262626] hover:border-[#22D3EE] bg-[#141414] transition-all flex flex-col gap-2 group"
+                  className="p-3.5 rounded-xl border border-white/[0.08] hover:border-white/[0.2] bg-[#18181C]/80 transition-all flex flex-col gap-2 group"
                 >
-                  <ArrowLeftRight className="w-5 h-5 text-amber-400" />
+                  <ArrowLeftRight className="w-4 h-4 text-amber-400" />
                   <div>
-                    <div className="text-xs font-bold text-white group-hover:text-amber-400">Skill Exchange</div>
+                    <div className="text-xs font-semibold text-white group-hover:text-amber-400">Skill Exchange</div>
                     <div className="text-[10px] text-[#71717A] font-mono">Reverse mentorship</div>
                   </div>
                 </Link>
@@ -809,7 +809,7 @@ export const MentorDashboard: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsCreateProgramModalOpen(true)}
-                  className="px-2.5 py-1 rounded-lg bg-[#8B5CF6]/20 hover:bg-[#8B5CF6]/30 border border-[#8B5CF6]/40 text-[11px] font-bold text-[#C4B5FD] cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg bg-[#C7FF4A]/15 hover:bg-[#C7FF4A]/25 border border-[#C7FF4A]/35 text-[11px] font-semibold text-[#C7FF4A] cursor-pointer transition-colors"
                 >
                   + New Program / Post
                 </button>
@@ -817,20 +817,20 @@ export const MentorDashboard: React.FC = () => {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-[#22D3EE] block">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-400 block">
                     Workshops &amp; Programs ({state.events.filter((ev) => ev.organizer_id === user?.id).length})
                   </span>
                   {state.events.filter((ev) => ev.organizer_id === user?.id).length === 0 ? (
-                    <p className="text-xs text-[#71717A] py-3 bg-[#050505] rounded-lg px-3 border border-[#1C1C1C]">
+                    <p className="text-xs text-[#71717A] py-3 bg-[#18181C]/70 rounded-lg px-3 border border-white/[0.06]">
                       No programs created yet. Click "+ New Program / Post" to publish one.
                     </p>
                   ) : (
                     state.events
                       .filter((ev) => ev.organizer_id === user?.id)
                       .map((ev) => (
-                        <div key={ev.id} className="p-3 rounded-lg bg-[#050505] border border-[#1C1C1C] flex items-start justify-between gap-2">
+                        <div key={ev.id} className="p-3 rounded-lg bg-[#18181C] border border-white/[0.06] flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <p className="text-xs font-bold text-white truncate">{ev.title}</p>
+                            <p className="text-xs font-semibold text-white truncate">{ev.title}</p>
                             <p className="text-[10px] font-mono text-[#A1A1AA]">
                               {ev.category} • {ev.registered_count} students joined
                             </p>
@@ -852,11 +852,11 @@ export const MentorDashboard: React.FC = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-[#C4B5FD] block">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-400 block">
                     Your Feed Announcements ({state.posts.filter((p) => p.author_id === user?.id).length})
                   </span>
                   {state.posts.filter((p) => p.author_id === user?.id).length === 0 ? (
-                    <p className="text-xs text-[#71717A] py-3 bg-[#050505] rounded-lg px-3 border border-[#1C1C1C]">
+                    <p className="text-xs text-[#71717A] py-3 bg-[#18181C]/70 rounded-lg px-3 border border-white/[0.06]">
                       No announcements published yet. Posts appear straight in the Student Portal.
                     </p>
                   ) : (
@@ -864,7 +864,7 @@ export const MentorDashboard: React.FC = () => {
                       .filter((p) => p.author_id === user?.id)
                       .slice(0, 4)
                       .map((p) => (
-                        <div key={p.id} className="p-3 rounded-lg bg-[#050505] border border-[#1C1C1C] flex items-start justify-between gap-2">
+                        <div key={p.id} className="p-3 rounded-lg bg-[#18181C] border border-white/[0.06] flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <p className="text-xs text-[#E4E4E7] line-clamp-2">{p.content}</p>
                             <p className="text-[10px] font-mono text-[#71717A] mt-0.5">
@@ -892,20 +892,20 @@ export const MentorDashboard: React.FC = () => {
             {/* Two-Column Overview: Active Mentees & Recent Feedback */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Active Mentees Card */}
-              <div className="bg-[#0C0C0C] rounded-xl border border-[#262626] p-5 shadow-xs space-y-4">
+              <div className="surface-panel rounded-xl p-5 space-y-4">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <Users className="w-4 h-4 text-[#C7FF4A]" />
-                    <h3 className="font-bold text-sm text-white">Active Mentees</h3>
+                    <h3 className="font-semibold text-sm text-white">Active Mentees</h3>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold text-[#A1A1AA]">
+                    <span className="text-xs font-semibold tabular-nums text-[#A1A1AA]">
                       {activeMenteesCount} / {mentorProfile?.maximum_active_mentees || 5}
                     </span>
                     <button
                       type="button"
                       onClick={() => setIsAddStudentModalOpen(true)}
-                      className="px-2.5 py-1 rounded-lg bg-[#C7FF4A]/15 hover:bg-[#C7FF4A]/25 border border-[#C7FF4A]/40 text-[11px] font-bold text-[#C7FF4A] flex items-center gap-1 cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg bg-[#C7FF4A]/15 hover:bg-[#C7FF4A]/25 border border-[#C7FF4A]/35 text-[11px] font-semibold text-[#C7FF4A] flex items-center gap-1 cursor-pointer"
                     >
                       <UserPlus className="w-3 h-3" />
                       <span>Add</span>

@@ -103,7 +103,7 @@ BEGIN
     VALUES (p_target_user_id, p_new_role, auth.uid())
     ON CONFLICT (user_id, role_code) DO NOTHING;
 
-    INSERT INTO public.audit_logs (actor_id, action, target_type, target_id, details)
+    INSERT INTO public.audit_logs (actor_id, action, entity_type, entity_id, metadata)
     VALUES (auth.uid(), 'ROLE_UPDATED', 'profile', p_target_user_id, jsonb_build_object('new_role', p_new_role));
 
     RETURN jsonb_build_object('success', TRUE, 'user_id', p_target_user_id, 'role', p_new_role);

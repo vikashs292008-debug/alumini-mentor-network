@@ -129,8 +129,9 @@ BEGIN
             EXECUTE format('DROP POLICY IF EXISTS "Users manage own daily plans" ON public.%I', tbl);
             EXECUTE format('DROP POLICY IF EXISTS "Users manage own career roadmap" ON public.%I', tbl);
 
+            EXECUTE format('DROP POLICY IF EXISTS "Owner only access on %s" ON public.%I', tbl, tbl);
             EXECUTE format(
-                'CREATE POLICY "Owner only access on %s" ON public.%I FOR ALL TO authenticated USING (user_id = auth.uid() OR public.is_admin()) WITH CHECK (user_id = auth.uid() OR public.is_admin())',
+                'CREATE POLICY "Owner only access on %s" ON public.%I FOR ALL TO authenticated USING (user_id::text = auth.uid()::text OR public.is_admin()) WITH CHECK (user_id::text = auth.uid()::text OR public.is_admin())',
                 tbl, tbl
             );
         END IF;
@@ -142,26 +143,29 @@ DO $$
 BEGIN
     IF to_regclass('public.gamification_profiles') IS NOT NULL THEN
         DROP POLICY IF EXISTS "Users manage own gamification" ON public.gamification_profiles;
+        DROP POLICY IF EXISTS "Gamification owner write authenticated read" ON public.gamification_profiles;
         CREATE POLICY "Gamification owner write authenticated read"
         ON public.gamification_profiles FOR ALL TO authenticated
-        USING (user_id = auth.uid() OR public.is_admin())
-        WITH CHECK (user_id = auth.uid() OR public.is_admin());
+        USING (user_id::text = auth.uid()::text OR public.is_admin())
+        WITH CHECK (user_id::text = auth.uid()::text OR public.is_admin());
     END IF;
 
     IF to_regclass('public.alumni_referrals') IS NOT NULL THEN
         DROP POLICY IF EXISTS "Students and mentors manage own referrals" ON public.alumni_referrals;
+        DROP POLICY IF EXISTS "Referral participants only" ON public.alumni_referrals;
         CREATE POLICY "Referral participants only"
         ON public.alumni_referrals FOR ALL TO authenticated
-        USING (student_id = auth.uid()::text OR mentor_id = auth.uid()::text OR public.is_admin())
-        WITH CHECK (student_id = auth.uid()::text OR mentor_id = auth.uid()::text OR public.is_admin());
+        USING (student_id::text = auth.uid()::text OR mentor_id::text = auth.uid()::text OR public.is_admin())
+        WITH CHECK (student_id::text = auth.uid()::text OR mentor_id::text = auth.uid()::text OR public.is_admin());
     END IF;
 
     IF to_regclass('public.meeting_summaries') IS NOT NULL THEN
         DROP POLICY IF EXISTS "Only participants access consented summaries" ON public.meeting_summaries;
+        DROP POLICY IF EXISTS "Consented summary participants only" ON public.meeting_summaries;
         CREATE POLICY "Consented summary participants only"
         ON public.meeting_summaries FOR ALL TO authenticated
-        USING (student_id = auth.uid()::text OR mentor_id = auth.uid()::text OR public.is_admin())
-        WITH CHECK (student_id = auth.uid()::text OR mentor_id = auth.uid()::text OR public.is_admin());
+        USING (student_id::text = auth.uid()::text OR mentor_id::text = auth.uid()::text OR public.is_admin())
+        WITH CHECK (student_id::text = auth.uid()::text OR mentor_id::text = auth.uid()::text OR public.is_admin());
     END IF;
 END $$;
 

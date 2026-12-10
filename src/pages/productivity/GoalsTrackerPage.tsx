@@ -113,9 +113,7 @@ export const GoalsTrackerPage: React.FC = () => {
   };
 
   const handleDeleteGoal = (goalId: string) => {
-    const remaining = demoStore.getGoals(currentUid).filter((g) => g.id !== goalId);
-    (demoStore as any).state.goals = (demoStore as any).state.goals.filter((g: any) => g.id !== goalId);
-    (demoStore as any).persist();
+    demoStore.deleteGoal(goalId);
     loadGoals();
     toast.success('Goal removed');
   };

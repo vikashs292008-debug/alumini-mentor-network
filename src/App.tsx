@@ -1,205 +1,175 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { MotionConfig } from 'framer-motion';
 import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { AppShell } from './components/layout/AppShell';
 import { Footer } from './components/layout/Footer';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
+import { AICareerCopilot } from './components/ai/AICareerCopilot';
 
 import { LandingPage } from './pages/LandingPage';
-import { AboutPage } from './pages/AboutPage';
-import { FeedPage } from './pages/FeedPage';
-import { MentorDirectoryPage } from './pages/MentorDirectoryPage';
-import { MentorDetailPage } from './pages/MentorDetailPage';
-import { OpportunitiesPage } from './pages/OpportunitiesPage';
-import { EventsPage } from './pages/EventsPage';
-import { MessagesPage } from './pages/MessagesPage';
-import { StudentDashboard } from './pages/student/StudentDashboard';
-import { MentorDashboard } from './pages/mentor/MentorDashboard';
-import { AdminDashboard } from './pages/admin/AdminDashboard';
-import { ProfilePage } from './pages/ProfilePage';
-import { SettingsPage } from './pages/SettingsPage';
 import { LoginPage } from './pages/auth/LoginPage';
 import { SignupPage } from './pages/auth/SignupPage';
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
-import { UnauthorizedPage } from './pages/UnauthorizedPage';
-import { NotFoundPage } from './pages/NotFoundPage';
-import { AnalyticsPage } from './pages/AnalyticsPage';
-import { ResumeReviewPage } from './pages/ResumeReviewPage';
-import { InterviewPrepPage } from './pages/InterviewPrepPage';
-import { ReferralDeskPage } from './pages/ReferralDeskPage';
-import { ProjectsShowcasePage } from './pages/ProjectsShowcasePage';
-import { ConsultationRoomPage } from './pages/ConsultationRoomPage';
-import { AlumniUniversePage } from './pages/AlumniUniversePage';
-import { ConnectionGalaxyPage } from './pages/ConnectionGalaxyPage';
-import { OnboardingPage } from './pages/OnboardingPage';
-import { CareerPassportPage } from './pages/CareerPassportPage';
-import { StartupsPage } from './pages/StartupsPage';
-import { AnonymousDoubtsPage } from './pages/AnonymousDoubtsPage';
-import { DiscussionRoomsPage } from './pages/DiscussionRoomsPage';
-import { SkillExchangePage } from './pages/SkillExchangePage';
-import { AlumniStoriesPage } from './pages/AlumniStoriesPage';
-import { CampusSquadsPage } from './pages/CampusSquadsPage';
-import { PlacementDrivesPage } from './pages/PlacementDrivesPage';
-import { FeaturesPage } from './pages/FeaturesPage';
-import { MyNetworkPage } from './pages/MyNetworkPage';
-import { JobsPage } from './pages/JobsPage';
-import { PublicProfilePage } from './pages/PublicProfilePage';
-import { CompaniesPage } from './pages/CompaniesPage';
-import { NotificationsPage } from './pages/NotificationsPage';
 
-import { FocusModePage } from './pages/productivity/FocusModePage';
-import { TaskManagerPage } from './pages/productivity/TaskManagerPage';
-import { GoalsTrackerPage } from './pages/productivity/GoalsTrackerPage';
-import { HabitsTrackerPage } from './pages/productivity/HabitsTrackerPage';
-import { KnowledgeVaultPage } from './pages/productivity/KnowledgeVaultPage';
-import { DailyPlannerPage } from './pages/productivity/DailyPlannerPage';
-import { SmartCalendarPage } from './pages/productivity/SmartCalendarPage';
-import { CareerRoadmapPage } from './pages/productivity/CareerRoadmapPage';
-import { AICareerCopilot } from './components/ai/AICareerCopilot';
+// Lazy-loaded Route Bundles (Code Splitting for fast low-end & mobile load)
+const StudentDashboard = lazy(() => import('./pages/student/StudentDashboard').then((m) => ({ default: m.StudentDashboard })));
+const MentorDashboard = lazy(() => import('./pages/mentor/MentorDashboard').then((m) => ({ default: m.MentorDashboard })));
+const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard').then((m) => ({ default: m.AdminDashboard })));
+
+const MentorshipHubPage = lazy(() => import('./pages/hubs/MentorshipHubPage').then((m) => ({ default: m.MentorshipHubPage })));
+const CareerGrowthHubPage = lazy(() => import('./pages/hubs/CareerGrowthHubPage').then((m) => ({ default: m.CareerGrowthHubPage })));
+const CommunityHubPage = lazy(() => import('./pages/hubs/CommunityHubPage').then((m) => ({ default: m.CommunityHubPage })));
+const CollaborationHubPage = lazy(() => import('./pages/hubs/CollaborationHubPage').then((m) => ({ default: m.CollaborationHubPage })));
+const MessagesHubPage = lazy(() => import('./pages/hubs/MessagesHubPage').then((m) => ({ default: m.MessagesHubPage })));
+
+const MentorDetailPage = lazy(() => import('./pages/MentorDetailPage').then((m) => ({ default: m.MentorDetailPage })));
+const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })));
+const PublicProfilePage = lazy(() => import('./pages/PublicProfilePage').then((m) => ({ default: m.PublicProfilePage })));
+const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })));
+const OnboardingPage = lazy(() => import('./pages/OnboardingPage').then((m) => ({ default: m.OnboardingPage })));
+const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage').then((m) => ({ default: m.AnalyticsPage })));
+const UnauthorizedPage = lazy(() => import('./pages/UnauthorizedPage').then((m) => ({ default: m.UnauthorizedPage })));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
+
+const RouteSkeleton: React.FC = () => (
+  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-4 animate-pulse">
+    <div className="h-8 w-56 rounded-lg surface-panel" />
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="h-32 rounded-xl surface-panel" />
+      <div className="h-32 rounded-xl surface-panel" />
+      <div className="h-32 rounded-xl surface-panel" />
+    </div>
+    <div className="h-64 rounded-xl surface-panel" />
+  </div>
+);
 
 export function App() {
   const guard = (el: React.ReactNode) => <ProtectedRoute>{el}</ProtectedRoute>;
-  const studentGuard = (el: React.ReactNode) => <ProtectedRoute allowedRoles={['student']}>{el}</ProtectedRoute>;
+  const studentGuard = (el: React.ReactNode) => (
+    <ProtectedRoute allowedRoles={['student', 'admin']}>{el}</ProtectedRoute>
+  );
 
   return (
-    <ThemeProvider>
-      <AuthProvider>
-        <ToastProvider>
-          <Router>
-            <AppShell>
-              <main className="flex-1">
-              <Routes>
-                {/* Cinematic 3D Alumni Universe Landing & Public Info Pages */}
-                <Route path="/" element={<LandingPage />} />
-                <Route path="/landing" element={<LandingPage />} />
-                <Route path="/about" element={<AboutPage />} />
-                <Route path="/features" element={<FeaturesPage />} />
+    <MotionConfig reducedMotion="user">
+      <ThemeProvider>
+        <AuthProvider>
+          <ToastProvider>
+            <Router>
+              <AppShell>
+                <main className="flex-1">
+                  <Suspense fallback={<RouteSkeleton />}>
+                    <Routes>
+                      {/* Public Entry & Authentication */}
+                      <Route path="/" element={<LandingPage />} />
+                      <Route path="/landing" element={<Navigate to="/" replace />} />
+                      <Route path="/about" element={<Navigate to="/" replace />} />
+                      <Route path="/features" element={<Navigate to="/" replace />} />
+                      <Route path="/login" element={<LoginPage />} />
+                      <Route path="/signup" element={<SignupPage />} />
+                      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
-                {/* Shared Authenticated Network, Events & Mentorship Routes */}
-                <Route path="/universe" element={guard(<AlumniUniversePage />)} />
-                <Route path="/galaxy" element={guard(<ConnectionGalaxyPage />)} />
-                <Route path="/passport" element={guard(<CareerPassportPage />)} />
-                <Route path="/startups" element={guard(<StartupsPage />)} />
-                <Route path="/doubts" element={guard(<AnonymousDoubtsPage />)} />
-                <Route path="/rooms" element={guard(<DiscussionRoomsPage />)} />
-                <Route path="/skill-exchange" element={guard(<SkillExchangePage />)} />
-                <Route path="/stories" element={guard(<AlumniStoriesPage />)} />
-                <Route path="/drives" element={guard(<PlacementDrivesPage />)} />
-                <Route path="/feed" element={guard(<FeedPage />)} />
-                <Route path="/network" element={guard(<MyNetworkPage />)} />
-                <Route path="/jobs" element={guard(<JobsPage />)} />
-                <Route path="/in/:id" element={guard(<PublicProfilePage />)} />
-                <Route path="/profile/:id" element={guard(<PublicProfilePage />)} />
-                <Route path="/companies" element={guard(<CompaniesPage />)} />
-                <Route path="/notifications" element={guard(<NotificationsPage />)} />
-                <Route path="/mentors" element={guard(<MentorDirectoryPage />)} />
-                <Route path="/mentors/:id" element={guard(<MentorDetailPage />)} />
-                <Route path="/opportunities" element={guard(<OpportunitiesPage />)} />
-                <Route path="/events" element={guard(<EventsPage />)} />
-                <Route path="/analytics" element={guard(<AnalyticsPage />)} />
-                <Route path="/referrals" element={guard(<ReferralDeskPage />)} />
-                <Route path="/projects" element={guard(<ProjectsShowcasePage />)} />
-                <Route path="/consultation-room" element={guard(<ConsultationRoomPage />)} />
+                      {/* Module 1: Personalized Role Dashboards */}
+                      <Route
+                        path="/student/dashboard"
+                        element={
+                          <ProtectedRoute allowedRoles={['student', 'admin']}>
+                            <StudentDashboard />
+                          </ProtectedRoute>
+                        }
+                      />
+                      <Route
+                        path="/mentor/dashboard"
+                        element={
+                          <ProtectedRoute allowedRoles={['mentor', 'admin']}>
+                            <MentorDashboard />
+                          </ProtectedRoute>
+                        }
+                      />
+                      <Route
+                        path="/admin/dashboard"
+                        element={
+                          <ProtectedRoute allowedRoles={['admin']}>
+                            <AdminDashboard />
+                          </ProtectedRoute>
+                        }
+                      />
+                      <Route path="/analytics" element={guard(<AnalyticsPage />)} />
+                      <Route path="/onboarding" element={studentGuard(<OnboardingPage />)} />
 
-                {/* Student-Only Study, Career Prep & Productivity 2.0 Routes */}
-                <Route path="/tasks" element={studentGuard(<TaskManagerPage />)} />
-                <Route path="/focus" element={studentGuard(<FocusModePage />)} />
-                <Route path="/goals" element={studentGuard(<GoalsTrackerPage />)} />
-                <Route path="/habits" element={studentGuard(<HabitsTrackerPage />)} />
-                <Route path="/vault" element={studentGuard(<KnowledgeVaultPage />)} />
-                <Route path="/planner" element={studentGuard(<DailyPlannerPage />)} />
-                <Route path="/calendar" element={studentGuard(<SmartCalendarPage />)} />
-                <Route path="/roadmap" element={studentGuard(<CareerRoadmapPage />)} />
-                <Route path="/resume-review" element={studentGuard(<ResumeReviewPage />)} />
-                <Route path="/interview-prep" element={studentGuard(<InterviewPrepPage />)} />
-                <Route path="/onboarding" element={studentGuard(<OnboardingPage />)} />
-                <Route path="/squads" element={studentGuard(<CampusSquadsPage />)} />
+                      {/* Module 2: Intelligent Mentorship Hub */}
+                      <Route path="/mentorship" element={guard(<MentorshipHubPage />)} />
+                      <Route path="/mentors" element={guard(<MentorshipHubPage initialTab="discover" />)} />
+                      <Route path="/mentors/:id" element={guard(<MentorDetailPage />)} />
+                      <Route path="/consultation-room" element={guard(<MentorshipHubPage initialTab="consultation" />)} />
+                      <Route path="/skill-exchange" element={guard(<MentorshipHubPage initialTab="exchange" />)} />
 
-              {/* Authentication Pages */}
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/signup" element={<SignupPage />} />
-              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                      {/* Module 3: Career Growth Hub (+ Atria Growth Intelligence) */}
+                      <Route path="/career" element={guard(<CareerGrowthHubPage />)} />
+                      <Route path="/roadmap" element={guard(<CareerGrowthHubPage initialTab="roadmap" />)} />
+                      <Route path="/opportunities" element={guard(<CareerGrowthHubPage initialTab="opportunities" />)} />
+                      <Route path="/jobs" element={<Navigate to="/career?tab=opportunities" replace />} />
+                      <Route path="/referrals" element={<Navigate to="/career?tab=opportunities" replace />} />
+                      <Route path="/companies" element={<Navigate to="/career?tab=opportunities" replace />} />
+                      <Route path="/resume-review" element={guard(<CareerGrowthHubPage initialTab="clinic" />)} />
+                      <Route path="/interview-prep" element={guard(<CareerGrowthHubPage initialTab="clinic" />)} />
+                      <Route path="/tasks" element={studentGuard(<CareerGrowthHubPage initialTab="execution" />)} />
+                      <Route path="/goals" element={studentGuard(<CareerGrowthHubPage initialTab="execution" />)} />
+                      <Route path="/focus" element={studentGuard(<CareerGrowthHubPage initialTab="execution" />)} />
+                      <Route path="/vault" element={studentGuard(<CareerGrowthHubPage initialTab="execution" />)} />
+                      <Route path="/calendar" element={studentGuard(<CareerGrowthHubPage initialTab="execution" />)} />
+                      <Route path="/habits" element={<Navigate to="/career?tab=execution" replace />} />
+                      <Route path="/planner" element={<Navigate to="/career?tab=execution" replace />} />
 
-              {/* Student Protected Routes */}
-              <Route
-                path="/student/dashboard"
-                element={
-                  <ProtectedRoute allowedRoles={['student', 'admin']}>
-                    <StudentDashboard />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/student/profile"
-                element={
-                  <ProtectedRoute allowedRoles={['student', 'admin']}>
-                    <ProfilePage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/student/messages"
-                element={
-                  <ProtectedRoute allowedRoles={['student', 'admin']}>
-                    <MessagesPage />
-                  </ProtectedRoute>
-                }
-              />
+                      {/* Module 4: Professional Community */}
+                      <Route path="/community" element={guard(<CommunityHubPage />)} />
+                      <Route path="/feed" element={guard(<CommunityHubPage initialTab="discussions" />)} />
+                      <Route path="/doubts" element={guard(<CommunityHubPage initialTab="qa" />)} />
+                      <Route path="/rooms" element={guard(<CommunityHubPage initialTab="rooms" />)} />
+                      <Route path="/stories" element={guard(<CommunityHubPage initialTab="stories" />)} />
+                      <Route path="/network" element={guard(<CommunityHubPage initialTab="network" />)} />
 
-              {/* Mentor Protected Routes */}
-              <Route
-                path="/mentor/dashboard"
-                element={
-                  <ProtectedRoute allowedRoles={['mentor', 'admin']}>
-                    <MentorDashboard />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/mentor/profile"
-                element={
-                  <ProtectedRoute allowedRoles={['mentor', 'admin']}>
-                    <ProfilePage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/mentor/messages"
-                element={
-                  <ProtectedRoute allowedRoles={['mentor', 'admin']}>
-                    <MessagesPage />
-                  </ProtectedRoute>
-                }
-              />
+                      {/* Module 5: Collaboration & Events */}
+                      <Route path="/collaboration" element={guard(<CollaborationHubPage />)} />
+                      <Route path="/projects" element={guard(<CollaborationHubPage initialTab="projects" />)} />
+                      <Route path="/events" element={guard(<CollaborationHubPage initialTab="events" />)} />
+                      <Route path="/drives" element={guard(<CollaborationHubPage initialTab="drives" />)} />
+                      <Route path="/squads" element={guard(<CollaborationHubPage initialTab="squads" />)} />
+                      <Route path="/startups" element={guard(<CollaborationHubPage initialTab="startups" />)} />
 
-              {/* Administrator Protected Routes */}
-              <Route
-                path="/admin/dashboard"
-                element={
-                  <ProtectedRoute allowedRoles={['admin']}>
-                    <AdminDashboard />
-                  </ProtectedRoute>
-                }
-              />
+                      {/* Module 6: Communication Center */}
+                      <Route path="/messages" element={guard(<MessagesHubPage initialTab="inbox" />)} />
+                      <Route path="/student/messages" element={guard(<MessagesHubPage initialTab="inbox" />)} />
+                      <Route path="/mentor/messages" element={guard(<MessagesHubPage initialTab="inbox" />)} />
+                      <Route path="/notifications" element={guard(<MessagesHubPage initialTab="notifications" />)} />
 
-              {/* General Settings */}
-              <Route path="/settings" element={guard(<SettingsPage />)} />
+                      {/* Profiles, Settings & Retired Gimmick Redirects */}
+                      <Route path="/student/profile" element={<ProtectedRoute allowedRoles={['student', 'admin']}><ProfilePage /></ProtectedRoute>} />
+                      <Route path="/mentor/profile" element={<ProtectedRoute allowedRoles={['mentor', 'admin']}><ProfilePage /></ProtectedRoute>} />
+                      <Route path="/in/:id" element={guard(<PublicProfilePage />)} />
+                      <Route path="/profile/:id" element={guard(<PublicProfilePage />)} />
+                      <Route path="/settings" element={guard(<SettingsPage />)} />
+                      <Route path="/universe" element={<Navigate to="/community?tab=network" replace />} />
+                      <Route path="/galaxy" element={<Navigate to="/community?tab=network" replace />} />
+                      <Route path="/passport" element={<Navigate to="/career?tab=intelligence" replace />} />
 
-              {/* Error and Not Found Pages */}
-              <Route path="/403" element={<UnauthorizedPage />} />
-              <Route path="/404" element={<NotFoundPage />} />
-              <Route path="*" element={<NotFoundPage />} />
-              </Routes>
-              </main>
-              <Footer />
-            </AppShell>
-            <AICareerCopilot />
-          </Router>
-      </ToastProvider>
-    </AuthProvider>
-    </ThemeProvider>
+                      {/* Errors */}
+                      <Route path="/403" element={<UnauthorizedPage />} />
+                      <Route path="/404" element={<NotFoundPage />} />
+                      <Route path="*" element={<NotFoundPage />} />
+                    </Routes>
+                  </Suspense>
+                </main>
+                <Footer />
+              </AppShell>
+              <AICareerCopilot />
+            </Router>
+          </ToastProvider>
+        </AuthProvider>
+      </ThemeProvider>
+    </MotionConfig>
   );
 }
 

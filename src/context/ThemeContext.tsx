@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { demoStore } from '../services/demoStore';
 
 type Theme = 'light' | 'dark' | 'system';
 
@@ -43,6 +44,10 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const normalized = newTheme === 'system' ? 'dark' : newTheme;
     setThemeState(normalized);
     localStorage.setItem('alumniconnect_theme', normalized);
+    const uid = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('alumniconnect_active_user') : null;
+    if (uid) {
+      demoStore.saveUserPreferences(uid, { theme: normalized });
+    }
   };
 
   const toggleTheme = () => {

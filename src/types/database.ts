@@ -30,6 +30,8 @@ export interface Profile {
   profile_visibility: ProfileVisibility;
   profile_completion: number;
   account_status: AccountStatus;
+  skills?: string[];
+  target_role?: string;
   created_at: string;
   updated_at: string;
 }
@@ -92,6 +94,7 @@ export interface MentorshipSession {
   meeting_method: 'google_meet' | 'zoom' | 'teams' | 'in_person' | 'other';
   meeting_url?: string;
   location_description?: string;
+  agenda?: string;
   status: SessionStatus;
   cancellation_reason?: string;
   completed_at?: string;
@@ -722,4 +725,53 @@ export interface PlacementDrive {
   notes?: string;
   created_by: string;
   created_at: string;
+}
+
+// ----------------------------------------------------------------------------
+// ATRIA COMMUNITY 2.0 Domain Entities
+// ----------------------------------------------------------------------------
+
+export interface UserPreferences {
+  user_id: string;
+  theme: 'light' | 'dark' | 'system';
+  profile_visibility: ProfileVisibility;
+  email_notifications: boolean;
+  session_reminders: boolean;
+  opportunity_alerts: boolean;
+  weekly_digest: boolean;
+  updated_at: string;
+}
+
+export interface MentorshipActionItem {
+  id: string;
+  session_id?: string;
+  student_id: string;
+  mentor_id: string;
+  title: string;
+  description?: string;
+  priority: 'low' | 'medium' | 'high';
+  status: 'pending' | 'in_progress' | 'completed';
+  due_date?: string;
+  completed_at?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ContentReport {
+  id: string;
+  reporter_id: string;
+  target_type: 'post' | 'comment' | 'opportunity' | 'user' | 'project';
+  target_id: string;
+  reason: string;
+  status: 'pending' | 'reviewed' | 'resolved' | 'dismissed';
+  created_at: string;
+}
+
+export interface LearningResource {
+  id: string;
+  title: string;
+  url: string;
+  skill_tag: string;
+  difficulty: 'beginner' | 'intermediate' | 'advanced';
+  recommended_by_name?: string;
 }

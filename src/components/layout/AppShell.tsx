@@ -2,33 +2,13 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
-  Newspaper,
   Users,
-  GraduationCap,
-  Briefcase,
-  Award,
-  Rocket,
-  CheckSquare,
-  Timer,
-  Target,
-  Flame,
-  Brain,
   Compass,
-  BookOpen,
-  Calendar,
-  Globe,
-  Sparkles,
-  QrCode,
   MessagesSquare,
-  ShieldQuestion,
-  ArrowLeftRight,
-  Code,
-  FileText,
-  Video,
-  Building2,
-  Bell,
+  Calendar,
   MessageSquare,
-  BarChart3,
+  GraduationCap,
+  Bell,
   Settings,
   User,
   Search,
@@ -39,7 +19,7 @@ import {
   LogOut,
   CheckCheck,
   ChevronDown,
-  ShieldCheck,
+  Sparkles,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { demoStore } from '../../services/demoStore';
@@ -47,65 +27,39 @@ import { CommandPalette } from '../common/CommandPalette';
 import { ThemeToggle } from '../common/ThemeToggle';
 
 interface NavItem {
+  id: string;
   label: string;
+  shortLabel: string;
   path: string;
   icon: React.ElementType;
   badge?: number;
+  matchPrefixes: string[];
 }
-
-interface NavGroup {
-  title: string;
-  items: NavItem[];
-}
-
-const ROUTE_TITLES: Record<string, string> = {
-  '/student/dashboard': 'Student Command Center',
-  '/mentor/dashboard': 'Alumni Mentor Hub',
-  '/admin/dashboard': 'Governance & Moderation',
-  '/feed': 'Campus Community Feed',
-  '/network': 'My Network',
-  '/mentors': 'Alumni Directory',
-  '/jobs': 'Jobs & Internships',
-  '/referrals': 'Alumni Referral Desk',
-  '/opportunities': 'Opportunity Radar',
-  '/projects': 'Project Showcase',
-  '/tasks': 'Task Kanban Board',
-  '/focus': 'Focus Mode & Pomodoro',
-  '/goals': 'Career Goals',
-  '/habits': 'Habit & XP Heatmap',
-  '/planner': 'AI Daily Planner',
-  '/calendar': 'Smart Calendar',
-  '/vault': 'Knowledge Vault',
-  '/roadmap': 'AI Career GPS',
-  '/resume-review': 'AI Resume ATS Analyzer',
-  '/interview-prep': 'AI Mock Interview Arena',
-  '/consultation-room': '1:1 Video & AI Scribe Room',
-  '/universe': '3D Global Alumni Globe',
-  '/galaxy': 'Connection Galaxy',
-  '/passport': 'Career Passport & QR ID',
-  '/startups': 'Startups & Co-Founders',
-  '/rooms': 'Discussion Rooms',
-  '/doubts': 'Anonymous Doubt Box',
-  '/skill-exchange': 'Reverse Mentorship',
-  '/stories': 'Alumni Career Stories',
-  '/squads': 'Campus Study Squads',
-  '/drives': 'Campus Placement Drives',
-  '/onboarding': 'Personalized Onboarding',
-  '/analytics': 'Impact Analytics',
-  '/companies': 'Partner Companies',
-  '/events': 'Campus Events',
-  '/notifications': 'Notification Center',
-  '/settings': 'Account Settings',
-  '/student/profile': 'Student Profile',
-  '/mentor/profile': 'Mentor Profile',
-  '/student/messages': 'Messages',
-  '/mentor/messages': 'Mentor Messages',
-};
 
 const STANDALONE_PATHS = ['/', '/landing', '/login', '/signup', '/forgot-password'];
 
+const ROUTE_TITLES: Record<string, string> = {
+  '/student/dashboard': 'Personalized Overview',
+  '/mentor/dashboard': 'Mentor Overview',
+  '/admin/dashboard': 'Institutional Overview',
+  '/mentorship': 'Intelligent Mentorship Hub',
+  '/mentors': 'Intelligent Mentorship Hub',
+  '/career': 'Career Growth Hub',
+  '/community': 'Professional Community',
+  '/collaboration': 'Collaboration & Events',
+  '/messages': 'Communication Center',
+  '/student/messages': 'Communication Center',
+  '/mentor/messages': 'Communication Center',
+  '/notifications': 'Notifications',
+  '/settings': 'Account Settings & Privacy',
+  '/student/profile': 'My Profile',
+  '/mentor/profile': 'Mentor Profile',
+  '/onboarding': 'Atria Growth Onboarding',
+  '/analytics': 'Impact Analytics',
+};
+
 export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, profile, role, signOut } = useAuth();
+  const { user, profile, role, authMode, signOut } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -116,9 +70,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [, setStoreTick] = useState(0);
 
-  useEffect(() => {
-    return demoStore.subscribe(() => setStoreTick((t) => t + 1));
-  }, []);
+  useEffect(() => demoStore.subscribe(() => setStoreTick((t) => t + 1)), []);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -131,185 +83,154 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Close mobile drawer on navigation
   useEffect(() => {
     setMobileOpen(false);
     setIsNotifOpen(false);
     setIsProfileOpen(false);
-  }, [location.pathname]);
+  }, [location.pathname, location.search]);
 
   const isStandalone = STANDALONE_PATHS.includes(location.pathname);
-
   const state = demoStore.getState();
+
   const unreadNotifications = state.notifications.filter(
     (n) => n.recipient_id === user?.id && !n.read_at
   );
-  const pendingInvites = user ? demoStore.getPendingInvitations(user.id).length : 0;
-  const openTasksCount = user
-    ? demoStore.getTasks(user.id).filter((t) => t.status !== 'completed').length
-    : 0;
+
+  const unreadMessagesCount = useMemo(() => {
+    if (!user) return 0;
+    const myConvIds = new Set(
+      state.conversations
+        .filter((c) => c.student_id === user.id || c.mentor_id === user.id)
+        .map((c) => c.id)
+    );
+    return state.messages.filter(
+      (m) => myConvIds.has(m.conversation_id) && m.sender_id !== user.id && !m.read_at
+    ).length;
+  }, [state.conversations, state.messages, user]);
+
+  const pendingMentorshipBadge = useMemo(() => {
+    if (!user || role !== 'mentor') return undefined;
+    const pending = state.requests.filter(
+      (r) => r.mentor_id === user.id && r.status === 'pending'
+    ).length;
+    return pending > 0 ? pending : undefined;
+  }, [role, state.requests, user]);
 
   const dashboardPath =
     role === 'admin'
       ? '/admin/dashboard'
       : role === 'mentor'
-        ? '/mentor/dashboard'
-        : '/student/dashboard';
+      ? '/mentor/dashboard'
+      : '/student/dashboard';
 
-  const messagesPath = role === 'mentor' ? '/mentor/messages' : '/student/messages';
   const profilePath = role === 'mentor' ? '/mentor/profile' : '/student/profile';
 
-  const navGroups: NavGroup[] = useMemo(() => {
-    if (role === 'admin') {
-      return [
-        {
-          title: 'Governance',
-          items: [
-            ...(user ? [{ label: 'Admin Control Center', path: '/admin/dashboard', icon: ShieldCheck }] : []),
-            { label: 'Community Feed', path: '/feed', icon: Newspaper },
-            { label: 'College Analytics', path: '/analytics', icon: BarChart3 },
-            { label: 'Placement Drives', path: '/drives', icon: Building2 },
-            { label: 'Events & Programs', path: '/events', icon: Calendar },
-            { label: 'Job Moderation', path: '/opportunities', icon: Briefcase },
-          ],
-        },
-        {
-          title: 'Campus Directory',
-          items: [
-            { label: 'Mentors & Directory', path: '/mentors', icon: GraduationCap },
-            { label: 'Campus Network', path: '/network', icon: Users, badge: pendingInvites > 0 ? pendingInvites : undefined },
-            ...(user ? [{ label: 'Messages', path: messagesPath, icon: MessageSquare }] : []),
-          ],
-        },
-        {
-          title: 'Account',
-          items: [
-            ...(user ? [{ label: 'My Profile', path: profilePath, icon: User }] : []),
-            { label: 'Notifications', path: '/notifications', icon: Bell, badge: unreadNotifications.length > 0 ? unreadNotifications.length : undefined },
-            { label: 'Settings', path: '/settings', icon: Settings },
-          ],
-        },
-      ];
-    }
-
-    if (role === 'mentor') {
-      return [
-        {
-          title: 'Mentorship Hub',
-          items: [
-            ...(user ? [{ label: 'Mentor Dashboard', path: '/mentor/dashboard', icon: LayoutDashboard }] : []),
-            { label: 'Community Feed', path: '/feed', icon: Newspaper },
-            { label: '1:1 Video Room', path: '/consultation-room', icon: Video },
-            { label: 'Referrals Desk', path: '/referrals', icon: Award },
-            { label: 'Post Opportunity', path: '/opportunities', icon: Briefcase },
-            { label: 'Discussion Rooms', path: '/rooms', icon: MessagesSquare },
-            { label: 'Skill Exchange', path: '/skill-exchange', icon: ArrowLeftRight },
-            { label: 'Answer Student Doubts', path: '/doubts', icon: ShieldQuestion },
-          ],
-        },
-        {
-          title: 'Campus & Network',
-          items: [
-            { label: 'Alumni Directory', path: '/mentors', icon: GraduationCap },
-            { label: 'Campus Network', path: '/network', icon: Users, badge: pendingInvites > 0 ? pendingInvites : undefined },
-            ...(user ? [{ label: 'Messages', path: messagesPath, icon: MessageSquare }] : []),
-            { label: 'Placement Drives', path: '/drives', icon: Building2 },
-            { label: 'Events & Programs', path: '/events', icon: Calendar },
-            { label: 'Impact Analytics', path: '/analytics', icon: BarChart3 },
-          ],
-        },
-        {
-          title: 'Account',
-          items: [
-            ...(user ? [{ label: 'My Profile', path: profilePath, icon: User }] : []),
-            { label: 'Notifications', path: '/notifications', icon: Bell, badge: unreadNotifications.length > 0 ? unreadNotifications.length : undefined },
-            { label: 'Settings', path: '/settings', icon: Settings },
-          ],
-        },
-      ];
-    }
-
-    const workspaceItems: NavItem[] = [
-      ...(user ? [{ label: 'Dashboard', path: dashboardPath, icon: LayoutDashboard }] : []),
-      { label: 'Community Feed', path: '/feed', icon: Newspaper },
-      { label: 'Tasks Kanban', path: '/tasks', icon: CheckSquare, badge: openTasksCount > 0 ? openTasksCount : undefined },
-      { label: 'Focus Sprint', path: '/focus', icon: Timer },
-      { label: 'AI Daily Planner', path: '/planner', icon: Brain },
-      { label: 'Smart Calendar', path: '/calendar', icon: Calendar },
-      { label: 'Knowledge Vault', path: '/vault', icon: BookOpen },
-    ];
-
-    const studentCareerItems: NavItem[] = [
-      { label: 'Jobs & Pipeline CRM', path: '/opportunities', icon: Briefcase },
-      { label: 'Placement Drives', path: '/drives', icon: Building2 },
-      { label: 'Referrals Desk', path: '/referrals', icon: Award },
-      { label: 'Resume ATS Clinic', path: '/resume-review', icon: FileText },
-      { label: 'Mock Interviews', path: '/interview-prep', icon: Code },
-      { label: 'AI Career GPS', path: '/roadmap', icon: Compass },
-      { label: '1:1 Video Room', path: '/consultation-room', icon: Video },
-    ];
-
-    const networkItems: NavItem[] = [
-      { label: 'Alumni Directory', path: '/mentors', icon: GraduationCap },
-      { label: 'Campus Network', path: '/network', icon: Users, badge: pendingInvites > 0 ? pendingInvites : undefined },
-      ...(user ? [{ label: 'Messages', path: messagesPath, icon: MessageSquare }] : []),
-      { label: 'Study Squads', path: '/squads', icon: Users },
-      { label: 'Discussion Rooms', path: '/rooms', icon: MessagesSquare },
-      { label: 'Anonymous Doubts', path: '/doubts', icon: ShieldQuestion },
-      { label: 'Events & Programs', path: '/events', icon: Calendar },
-    ];
-
-    const personalItems: NavItem[] = [
-      ...(user ? [{ label: 'My Profile', path: profilePath, icon: User }] : []),
-      { label: 'Notifications', path: '/notifications', icon: Bell, badge: unreadNotifications.length > 0 ? unreadNotifications.length : undefined },
-      { label: 'Settings', path: '/settings', icon: Settings },
-    ];
-
-    return [
-      { title: 'Workspace', items: workspaceItems },
-      { title: 'Career & Prep', items: studentCareerItems },
-      { title: 'Campus & Network', items: networkItems },
-      { title: 'Account', items: personalItems },
-    ];
-  }, [user, role, dashboardPath, messagesPath, profilePath, openTasksCount, pendingInvites, unreadNotifications.length]);
+  // Exact 6 Core Modules required by ATRIA COMMUNITY 2.0 specification
+  const coreModules: NavItem[] = useMemo(
+    () => [
+      {
+        id: 'overview',
+        label: 'Overview',
+        shortLabel: 'Home',
+        path: user ? dashboardPath : '/feed',
+        icon: LayoutDashboard,
+        matchPrefixes: ['/student/dashboard', '/mentor/dashboard', '/admin/dashboard', '/analytics'],
+      },
+      {
+        id: 'mentorship',
+        label: 'Mentorship',
+        shortLabel: 'Mentors',
+        path: '/mentorship',
+        icon: Users,
+        badge: pendingMentorshipBadge,
+        matchPrefixes: ['/mentorship', '/mentors', '/consultation-room'],
+      },
+      {
+        id: 'career',
+        label: 'Career Growth',
+        shortLabel: 'Career',
+        path: '/career',
+        icon: Compass,
+        matchPrefixes: [
+          '/career',
+          '/roadmap',
+          '/opportunities',
+          '/jobs',
+          '/referrals',
+          '/companies',
+          '/resume-review',
+          '/interview-prep',
+          '/tasks',
+          '/goals',
+          '/focus',
+          '/vault',
+          '/calendar',
+          '/onboarding',
+        ],
+      },
+      {
+        id: 'community',
+        label: 'Community',
+        shortLabel: 'Community',
+        path: '/community',
+        icon: MessagesSquare,
+        matchPrefixes: ['/community', '/feed', '/doubts', '/rooms', '/stories', '/network'],
+      },
+      {
+        id: 'collaboration',
+        label: 'Collaboration',
+        shortLabel: 'Collab',
+        path: '/collaboration',
+        icon: Calendar,
+        matchPrefixes: ['/collaboration', '/projects', '/startups', '/skill-exchange', '/events', '/drives', '/squads'],
+      },
+      {
+        id: 'messages',
+        label: 'Messages',
+        shortLabel: 'Inbox',
+        path: '/messages',
+        icon: MessageSquare,
+        badge: unreadMessagesCount + unreadNotifications.length || undefined,
+        matchPrefixes: ['/messages', '/student/messages', '/mentor/messages', '/notifications'],
+      },
+    ],
+    [dashboardPath, pendingMentorshipBadge, unreadMessagesCount, unreadNotifications.length, user]
+  );
 
   if (isStandalone) {
     return <>{children}</>;
   }
 
-  const pageTitle = ROUTE_TITLES[location.pathname] || 'AlumniConnect Workspace';
+  const pageTitle =
+    ROUTE_TITLES[location.pathname] ||
+    coreModules.find((m) => m.matchPrefixes.some((p) => location.pathname.startsWith(p)))?.label ||
+    'Atria Community 2.0';
 
   const roleBadgeLabel =
-    role === 'admin' ? 'Admin' : role === 'mentor' ? 'Verified Mentor' : user ? 'Student' : 'Guest';
+    role === 'admin' ? 'Administrator' : role === 'mentor' ? 'Verified Mentor' : user ? 'Student' : 'Guest';
 
-  const roleAccentClasses =
-    role === 'admin'
-      ? 'text-zinc-200 border-white/[0.12] bg-white/[0.05]'
-      : role === 'mentor'
-        ? 'text-[#C7FF4A] border-[#C7FF4A]/25 bg-[#C7FF4A]/10'
-        : 'text-zinc-300 border-white/[0.1] bg-white/[0.04]';
+  const isModuleActive = (mod: NavItem) =>
+    mod.matchPrefixes.some((p) => location.pathname === p || location.pathname.startsWith(p + '/'));
 
   const renderSidebarContent = (isMobile = false) => (
-    <div className="flex flex-col h-full bg-[#09090B] border-r border-white/[0.07]">
-      {/* Sidebar Header */}
-      <div className="h-14 px-3.5 flex items-center justify-between border-b border-white/[0.07] shrink-0">
+    <div className="flex flex-col h-full app-canvas border-r border-white/[0.08]">
+      {/* Brand Header */}
+      <div className="h-14 px-3.5 flex items-center justify-between border-b border-white/[0.08] shrink-0">
         <Link to={user ? dashboardPath : '/'} className="flex items-center gap-2.5 min-w-0">
-          <div className="w-7 h-7 rounded-lg bg-[#C7FF4A] flex items-center justify-center shrink-0 shadow-[0_1px_8px_rgba(199,255,74,0.2)]">
+          <div className="w-8 h-8 rounded-lg bg-[#C7FF4A] flex items-center justify-center shrink-0 shadow-[0_1px_10px_rgba(199,255,74,0.22)]">
             <GraduationCap className="w-4 h-4 text-[#09090B]" />
           </div>
           {(!collapsed || isMobile) && (
             <div className="min-w-0">
-              <div className="text-[13px] font-bold text-white tracking-tight truncate font-display">AlumniConnect</div>
-              <div className="text-[10px] font-medium text-[#71717A] truncate">
-                Atria Campus
-              </div>
+              <div className="text-[13px] font-bold tracking-tight truncate font-display">Atria Community</div>
+              <div className="text-[10px] font-mono text-zinc-400 truncate">v2.0 • Connect. Learn. Grow.</div>
             </div>
           )}
         </Link>
         {isMobile ? (
           <button
             onClick={() => setMobileOpen(false)}
-            className="p-1.5 rounded-lg text-[#A1A1AA] hover:text-white hover:bg-white/[0.06]"
+            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/[0.06] cursor-pointer"
             aria-label="Close navigation"
           >
             <X className="w-4 h-4" />
@@ -317,81 +238,111 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         ) : (
           <button
             onClick={() => setCollapsed((c) => !c)}
-            className="hidden lg:inline-flex p-1.5 rounded-lg text-[#71717A] hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+            className="hidden lg:inline-flex p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
             title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
             {collapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
           </button>
         )}
       </div>
 
-      {/* Role Workspace Banner */}
+      {/* Mode & Role Pill */}
       {(!collapsed || isMobile) && (
         <div className="px-3 pt-3 pb-1 shrink-0">
-          <div className="px-2.5 py-1.5 rounded-lg bg-[#111114] border border-white/[0.07] flex items-center justify-between gap-2">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-[#71717A]">Workspace</span>
-            <span className={`px-2 py-0.5 rounded-md text-[10px] font-medium border ${roleAccentClasses}`}>
+          <div className="px-2.5 py-1.5 rounded-lg surface-panel flex items-center justify-between gap-2">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-400">
+              {authMode === 'supabase' ? 'Cloud Sync' : 'Sandbox'}
+            </span>
+            <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[#C7FF4A]/15 text-[#C7FF4A] border border-[#C7FF4A]/25">
               {roleBadgeLabel}
             </span>
           </div>
         </div>
       )}
 
-      {/* Navigation Groups */}
-      <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-5">
-        {navGroups.map((group) => (
-          <div key={group.title} className="space-y-1">
-            {(!collapsed || isMobile) && (
-              <div className="px-2.5 text-[10px] font-medium uppercase tracking-wider text-[#52525B]">
-                {group.title}
-              </div>
-            )}
-            <div className="space-y-0.5">
-              {group.items.map((item) => {
-                const Icon = item.icon;
-                const isActive = location.pathname === item.path;
-                return (
-                  <Link
-                    key={item.path + item.label}
-                    to={item.path}
-                    title={collapsed && !isMobile ? item.label : undefined}
-                    className={`flex items-center justify-between gap-2.5 px-2.5 py-1.5 rounded-lg text-[13px] transition-colors ${
-                      isActive
-                        ? 'bg-white/[0.08] text-white font-medium border border-white/[0.08]'
-                        : 'text-[#A1A1AA] hover:text-white hover:bg-white/[0.04] border border-transparent'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#C7FF4A]' : 'text-[#71717A]'}`} />
-                      {(!collapsed || isMobile) && <span className="truncate">{item.label}</span>}
-                    </div>
-                    {(!collapsed || isMobile) && item.badge !== undefined && (
-                      <span className="px-1.5 py-0.5 rounded bg-white/[0.08] text-[10px] font-mono font-semibold text-[#C7FF4A] tabular-nums">
-                        {item.badge}
-                      </span>
-                    )}
-                  </Link>
-                );
-              })}
-            </div>
+      {/* Primary 6 Core Modules */}
+      <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-1" aria-label="Primary Workspace Modules">
+        {(!collapsed || isMobile) && (
+          <div className="px-2.5 pb-1 text-[10px] font-mono uppercase tracking-wider text-zinc-500">
+            Workspace Modules
           </div>
-        ))}
+        )}
+        {coreModules.map((item) => {
+          const Icon = item.icon;
+          const active = isModuleActive(item);
+          return (
+            <Link
+              key={item.id}
+              to={item.path}
+              title={collapsed && !isMobile ? item.label : undefined}
+              className={`flex items-center justify-between gap-2.5 px-3 py-2 rounded-lg text-[13px] transition-colors ${
+                active
+                  ? 'bg-[#C7FF4A]/15 text-white font-semibold border border-[#C7FF4A]/30'
+                  : 'text-zinc-400 hover:text-white hover:bg-white/[0.05] border border-transparent'
+              }`}
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#C7FF4A]' : 'text-zinc-400'}`} />
+                {(!collapsed || isMobile) && <span className="truncate">{item.label}</span>}
+              </div>
+              {(!collapsed || isMobile) && item.badge !== undefined && item.badge > 0 && (
+                <span className="px-1.5 py-0.5 rounded bg-[#C7FF4A] text-[#09090B] text-[10px] font-mono font-bold tabular-nums">
+                  {item.badge}
+                </span>
+              )}
+            </Link>
+          );
+        })}
+
+        {/* Secondary Navigation */}
+        <div className="pt-5 space-y-1 border-t border-white/[0.07] mt-4">
+          {(!collapsed || isMobile) && (
+            <div className="px-2.5 pb-1 text-[10px] font-mono uppercase tracking-wider text-zinc-500">
+              Preferences &amp; Account
+            </div>
+          )}
+          {user && (
+            <Link
+              to={profilePath}
+              className={`flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[13px] transition-colors ${
+                location.pathname.includes('/profile')
+                  ? 'bg-white/[0.08] font-medium'
+                  : 'text-zinc-400 hover:text-white hover:bg-white/[0.05]'
+              }`}
+            >
+              <User className="w-4 h-4 shrink-0 text-zinc-400" />
+              {(!collapsed || isMobile) && <span className="truncate">Profile</span>}
+            </Link>
+          )}
+          <Link
+            to="/settings"
+            className={`flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[13px] transition-colors ${
+              location.pathname === '/settings'
+                ? 'bg-white/[0.08] font-medium'
+                : 'text-zinc-400 hover:text-white hover:bg-white/[0.05]'
+            }`}
+          >
+            <Settings className="w-4 h-4 shrink-0 text-zinc-400" />
+            {(!collapsed || isMobile) && <span className="truncate">Settings</span>}
+          </Link>
+        </div>
       </nav>
 
-      {/* AI Copilot Shortcut */}
-      <div className="p-2.5 border-t border-white/[0.07] shrink-0">
+      {/* AI Copilot Shortcut Footer */}
+      <div className="p-2.5 border-t border-white/[0.08] shrink-0">
         <button
           type="button"
           onClick={() => window.dispatchEvent(new CustomEvent('alumniconnect:open-copilot'))}
-          className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-[#111114] hover:bg-[#18181C] border border-white/[0.08] text-xs font-medium text-white transition-colors cursor-pointer"
+          className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg surface-panel hover:border-[#C7FF4A]/40 text-xs font-medium transition-colors cursor-pointer"
           title="Open AI Career Copilot (Ctrl+J)"
         >
           <Sparkles className="w-3.5 h-3.5 text-[#C7FF4A] shrink-0" />
           {(!collapsed || isMobile) && (
             <>
               <span className="truncate">AI Assistant</span>
-              <kbd className="ml-auto text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#09090B] border border-white/[0.08] text-[#71717A]">
-                ⌘J
+              <kbd className="ml-auto text-[10px] font-mono px-1.5 py-0.5 rounded surface-inset text-zinc-400">
+                Ctrl+J
               </kbd>
             </>
           )}
@@ -401,7 +352,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   );
 
   return (
-    <div className="min-h-screen flex bg-[#09090B] text-[#FAFAFA]">
+    <div className="min-h-screen flex app-canvas">
       <CommandPalette isOpen={isCommandOpen} onClose={() => setIsCommandOpen(false)} />
 
       {/* Desktop Collapsible Sidebar */}
@@ -424,56 +375,45 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Command Header */}
-        <header className="sticky top-0 z-30 h-14 bg-[#09090B]/85 backdrop-blur-md border-b border-white/[0.07] px-4 sm:px-6 flex items-center justify-between gap-3 shrink-0">
+        <header className="sticky top-0 z-30 h-14 glass-panel border-x-0 border-t-0 px-4 sm:px-6 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="lg:hidden p-2 rounded-lg bg-[#111114] border border-white/[0.08] text-[#A1A1AA] hover:text-white cursor-pointer"
-              aria-label="Open menu"
+              className="lg:hidden p-2 rounded-lg surface-panel text-zinc-400 hover:text-white cursor-pointer"
+              aria-label="Open navigation menu"
             >
               <Menu className="w-4 h-4" />
             </button>
-            <h2 className="text-sm font-semibold text-white tracking-tight truncate">{pageTitle}</h2>
-            <span className={`hidden sm:inline-flex px-2 py-0.5 rounded-md text-[10px] font-medium border ${roleAccentClasses}`}>
+            <h2 className="text-sm font-semibold tracking-tight truncate font-display">{pageTitle}</h2>
+            <span className="hidden sm:inline-flex px-2 py-0.5 rounded-md text-[10px] font-mono font-medium surface-inset">
               {roleBadgeLabel}
             </span>
           </div>
 
-          {/* Center Global Search Trigger */}
+          {/* Global Search Trigger */}
           <button
             type="button"
             onClick={() => setIsCommandOpen(true)}
-            className="hidden md:flex items-center justify-between gap-4 w-72 lg:w-80 px-3 py-1.5 rounded-lg bg-[#111114] hover:bg-[#18181C] border border-white/[0.08] text-xs text-[#71717A] hover:text-[#D4D4D8] transition-colors cursor-pointer"
+            className="hidden md:flex items-center justify-between gap-4 w-72 lg:w-80 px-3 py-1.5 rounded-lg surface-panel hover:border-[#C7FF4A]/40 text-xs text-zinc-400 transition-colors cursor-pointer"
+            aria-label="Search platform (Ctrl+K)"
           >
             <span className="flex items-center gap-2 truncate">
-              <Search className="w-3.5 h-3.5 text-[#71717A]" />
-              <span>Search people, jobs, actions...</span>
+              <Search className="w-3.5 h-3.5" />
+              <span>Search mentors, jobs, modules...</span>
             </span>
-            <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#09090B] border border-white/[0.08] text-[#71717A]">
-              Ctrl K
-            </kbd>
+            <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded surface-inset">Ctrl+K</kbd>
           </button>
 
-          {/* Right Controls */}
+          {/* Secondary Utility Controls */}
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setIsCommandOpen(true)}
-              className="md:hidden p-2 rounded-xl bg-[#0C0C0C] border border-[#262626] text-[#A1A1AA] hover:text-white cursor-pointer"
-              title="Search (Ctrl+K)"
+              className="md:hidden p-2 rounded-lg surface-panel text-zinc-400 hover:text-white cursor-pointer"
+              aria-label="Search (Ctrl+K)"
             >
               <Search className="w-4 h-4" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => window.dispatchEvent(new CustomEvent('alumniconnect:open-copilot'))}
-              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#111114] hover:bg-[#18181C] border border-white/[0.08] text-xs font-medium text-[#E4E4E7] hover:text-white transition-colors cursor-pointer"
-              title="Open AI Copilot (Ctrl+J)"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-[#C7FF4A]" />
-              <span>Ask AI</span>
             </button>
 
             <ThemeToggle />
@@ -484,8 +424,8 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                   <button
                     type="button"
                     onClick={() => setIsNotifOpen(!isNotifOpen)}
-                    className="relative p-2 text-[#A1A1AA] hover:text-white rounded-lg bg-[#111114] hover:bg-[#18181C] border border-white/[0.08] transition-colors cursor-pointer"
-                    title="Notifications"
+                    className="relative p-2 text-zinc-400 hover:text-white rounded-lg surface-panel transition-colors cursor-pointer"
+                    aria-label="Notifications"
                   >
                     <Bell className="w-4 h-4" />
                     {unreadNotifications.length > 0 && (
@@ -497,9 +437,9 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                   {isNotifOpen && (
                     <>
                       <div className="fixed inset-0 z-40" onClick={() => setIsNotifOpen(false)} />
-                      <div className="absolute right-0 mt-2 w-80 bg-[#111114] rounded-xl shadow-2xl border border-white/[0.1] py-2 z-50">
+                      <div className="absolute right-0 mt-2 w-80 surface-panel rounded-xl shadow-2xl py-2 z-50">
                         <div className="flex items-center justify-between px-4 py-2 border-b border-white/[0.08]">
-                          <span className="text-xs font-semibold text-white">Notifications</span>
+                          <span className="text-xs font-semibold">Notifications</span>
                           {unreadNotifications.length > 0 && (
                             <button
                               onClick={() => demoStore.markAllNotificationsAsRead(user.id)}
@@ -510,26 +450,28 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                           )}
                         </div>
                         <div className="max-h-72 overflow-y-auto divide-y divide-white/[0.06]">
-                          {state.notifications.filter((n) => n.recipient_id === user?.id).length === 0 ? (
-                            <div className="p-4 text-center text-xs text-[#71717A]">No notifications yet.</div>
+                          {state.notifications.filter((n) => n.recipient_id === user.id).length === 0 ? (
+                            <div className="p-4 text-center text-xs text-zinc-400">No notifications yet.</div>
                           ) : (
                             state.notifications
-                              .filter((n) => n.recipient_id === user?.id)
+                              .filter((n) => n.recipient_id === user.id)
                               .slice(0, 6)
                               .map((n) => (
-                                <div
+                                <button
+                                  type="button"
                                   key={n.id}
                                   onClick={() => {
                                     demoStore.markNotificationAsRead(n.id);
                                     setIsNotifOpen(false);
+                                    navigate('/messages?tab=notifications');
                                   }}
-                                  className={`p-3 text-xs hover:bg-white/[0.04] cursor-pointer ${
-                                    !n.read_at ? 'bg-white/[0.03] border-l-2 border-[#C7FF4A]' : ''
+                                  className={`w-full text-left p-3 text-xs hover:bg-white/[0.04] cursor-pointer ${
+                                    !n.read_at ? 'bg-[#C7FF4A]/[0.04] border-l-2 border-[#C7FF4A]' : ''
                                   }`}
                                 >
-                                  <div className="font-semibold text-white mb-0.5">{n.title}</div>
-                                  <p className="text-[#A1A1AA] line-clamp-2">{n.body}</p>
-                                </div>
+                                  <div className="font-semibold mb-0.5">{n.title}</div>
+                                  <p className="text-zinc-400 line-clamp-2">{n.body}</p>
+                                </button>
                               ))
                           )}
                         </div>
@@ -542,64 +484,65 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                   <button
                     type="button"
                     onClick={() => setIsProfileOpen(!isProfileOpen)}
-                    className="flex items-center gap-2 p-1 pr-2.5 rounded-lg bg-[#111114] hover:bg-[#18181C] border border-white/[0.08] transition-colors cursor-pointer"
+                    className="flex items-center gap-2 p-1 pr-2.5 rounded-lg surface-panel transition-colors cursor-pointer"
+                    aria-label="Account menu"
                   >
                     <img
                       src={
                         profile?.avatar_path ||
-                        'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'
+                        `https://ui-avatars.com/api/?name=${encodeURIComponent(profile?.full_name || 'A')}&background=18181c&color=c7ff4a`
                       }
                       alt={profile?.full_name || 'User'}
                       className="w-6 h-6 rounded-md object-cover border border-white/[0.1]"
                     />
-                    <span className="hidden sm:block text-xs font-medium text-white max-w-[110px] truncate">
+                    <span className="hidden sm:block text-xs font-medium max-w-[110px] truncate">
                       {profile?.full_name?.split(' ')[0] || 'Account'}
                     </span>
-                    <ChevronDown className="w-3.5 h-3.5 text-[#71717A]" />
+                    <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />
                   </button>
                   {isProfileOpen && (
                     <>
                       <div className="fixed inset-0 z-40" onClick={() => setIsProfileOpen(false)} />
-                      <div className="absolute right-0 mt-2 w-60 bg-[#111114] rounded-xl shadow-2xl border border-white/[0.1] py-2 z-50">
+                      <div className="absolute right-0 mt-2 w-60 surface-panel rounded-xl shadow-2xl py-2 z-50">
                         <div className="px-4 py-2.5 border-b border-white/[0.08]">
-                          <p className="text-xs font-semibold text-white truncate">{profile?.full_name}</p>
-                          <p className="text-[11px] text-[#71717A] truncate font-mono">{profile?.email}</p>
+                          <p className="text-xs font-semibold truncate">{profile?.full_name}</p>
+                          <p className="text-[11px] text-zinc-400 truncate font-mono">{profile?.email}</p>
                         </div>
                         <div className="py-1 text-xs">
                           <Link
                             to={dashboardPath}
                             onClick={() => setIsProfileOpen(false)}
-                            className="block px-4 py-2 text-white hover:bg-[#141414]"
+                            className="block px-4 py-2 hover:bg-white/[0.05]"
                           >
-                            My Dashboard
+                            My Overview
                           </Link>
                           <Link
                             to={`/in/${user.id}`}
                             onClick={() => setIsProfileOpen(false)}
-                            className="block px-4 py-2 text-[#C7FF4A] hover:bg-[#141414] font-semibold"
+                            className="block px-4 py-2 text-[#C7FF4A] hover:bg-white/[0.05] font-semibold"
                           >
                             Public Profile
                           </Link>
                           <Link
                             to={profilePath}
                             onClick={() => setIsProfileOpen(false)}
-                            className="block px-4 py-2 text-[#A1A1AA] hover:text-white hover:bg-[#141414]"
+                            className="block px-4 py-2 text-zinc-300 hover:bg-white/[0.05]"
                           >
                             Edit Profile
                           </Link>
                           <Link
                             to="/settings"
                             onClick={() => setIsProfileOpen(false)}
-                            className="block px-4 py-2 text-[#A1A1AA] hover:text-white hover:bg-[#141414]"
+                            className="block px-4 py-2 text-zinc-300 hover:bg-white/[0.05]"
                           >
-                            Settings
+                            Settings &amp; Privacy
                           </Link>
                         </div>
-                        <div className="border-t border-[#262626] pt-1">
+                        <div className="border-t border-white/[0.08] pt-1">
                           <button
                             onClick={() => {
                               setIsProfileOpen(false);
-                              signOut();
+                              void signOut();
                               navigate('/');
                             }}
                             className="w-full text-left px-4 py-2 text-xs text-rose-400 hover:bg-rose-500/10 flex items-center gap-2 cursor-pointer"
@@ -614,12 +557,12 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               </>
             ) : (
               <div className="flex items-center gap-2">
-                <Link to="/login" className="px-3 py-1.5 text-xs font-bold text-[#A1A1AA] hover:text-white">
+                <Link to="/login" className="px-3 py-1.5 text-xs font-semibold text-zinc-400 hover:text-white">
                   Sign In
                 </Link>
                 <Link
                   to="/signup"
-                  className="px-3 py-1.5 text-xs font-bold bg-[#C7FF4A] text-[#050505] rounded-xl"
+                  className="px-3 py-1.5 text-xs font-semibold bg-[#C7FF4A] text-[#09090B] rounded-lg"
                 >
                   Join
                 </Link>
@@ -630,6 +573,34 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
         {/* Page Body */}
         <div className="flex-1 min-w-0 flex flex-col">{children}</div>
+
+        {/* Mobile Bottom Navigation Bar */}
+        <nav
+          className="lg:hidden fixed bottom-0 left-0 right-0 z-40 glass-panel border-x-0 border-b-0 px-2 py-1.5 flex items-center justify-around"
+          aria-label="Mobile Bottom Navigation"
+        >
+          {coreModules
+            .filter((m) => m.id !== 'collaboration')
+            .map((item) => {
+              const Icon = item.icon;
+              const active = isModuleActive(item);
+              return (
+                <Link
+                  key={item.id}
+                  to={item.path}
+                  className={`flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-lg text-[10px] font-medium relative ${
+                    active ? 'text-[#C7FF4A]' : 'text-zinc-400'
+                  }`}
+                >
+                  <Icon className="w-4 h-4" />
+                  <span>{item.shortLabel}</span>
+                  {item.badge !== undefined && item.badge > 0 && (
+                    <span className="absolute top-0.5 right-1 w-2 h-2 rounded-full bg-[#C7FF4A]" />
+                  )}
+                </Link>
+              );
+            })}
+        </nav>
       </div>
     </div>
   );

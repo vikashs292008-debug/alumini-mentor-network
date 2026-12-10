@@ -140,31 +140,31 @@ export const NotificationsPage: React.FC = () => {
                     <div className="pt-2 flex items-center gap-2">
                       {n.type.includes('connection') ? (
                         <Link
-                          to="/network"
+                          to="/community?tab=network"
                           className="px-3 py-1 rounded-lg text-xs font-bold bg-[#C7FF4A] text-[#050505] hover:bg-[#b8f53a]"
                         >
                           View Network
                         </Link>
                       ) : n.type.includes('session') ? (
                         <Link
-                          to="/student/dashboard"
+                          to="/mentorship?tab=sessions"
                           className="px-3 py-1 rounded-lg text-xs font-bold bg-[#C7FF4A] text-[#050505] hover:bg-[#b8f53a]"
                         >
                           View Session
                         </Link>
                       ) : n.type.includes('message') ? (
                         <Link
-                          to="/student/messages"
+                          to="/messages"
                           className="px-3 py-1 rounded-lg text-xs font-bold bg-[#C7FF4A] text-[#050505] hover:bg-[#b8f53a]"
                         >
                           Open Chat
                         </Link>
                       ) : (
                         <Link
-                          to="/feed"
+                          to="/community"
                           className="text-xs font-bold text-[#C7FF4A] hover:underline flex items-center gap-1"
                         >
-                          <span>Explore Feed</span>
+                          <span>Open Community</span>
                           <ChevronRight className="w-3.5 h-3.5" />
                         </Link>
                       )}

@@ -54,6 +54,9 @@ import {
   OnboardingPreference,
   CampusSquad,
   PlacementDrive,
+  UserPreferences,
+  MentorshipActionItem,
+  ContentReport,
 } from '../types/database';
 import { hashPassword, generateSecureOtp } from '../utils/security';
 import { mailDispatcher } from './mailDispatcher';
@@ -124,6 +127,10 @@ export interface AppState {
   onboardingPreferences: Record<string, OnboardingPreference>;
   campusSquads: CampusSquad[];
   placementDrives: PlacementDrive[];
+  userPreferences?: Record<string, UserPreferences>;
+  actionItems?: MentorshipActionItem[];
+  contentReports?: ContentReport[];
+  postBookmarks?: Record<string, string[]>;
 }
 
 export const EMPTY_STATE: AppState = {
@@ -176,6 +183,10 @@ export const EMPTY_STATE: AppState = {
   onboardingPreferences: {},
   campusSquads: [],
   placementDrives: [],
+  userPreferences: {},
+  actionItems: [],
+  contentReports: [],
+  postBookmarks: {},
 };
 
 const INITIAL_STATE: AppState = {
@@ -2007,6 +2018,10 @@ const INITIAL_STATE: AppState = {
   onboardingPreferences: {},
   campusSquads: [],
   placementDrives: [],
+  userPreferences: {},
+  actionItems: [],
+  contentReports: [],
+  postBookmarks: {},
 };
 
 class DemoStore {
@@ -2103,7 +2118,6 @@ class DemoStore {
     if (typeof sessionStorage !== 'undefined') {
       sessionStorage.removeItem('alumniconnect_active_user');
     }
-    void supabaseService.clearAllCloudData();
     this.persist();
   }
 
@@ -2262,11 +2276,6 @@ class DemoStore {
       return { success: false, error: 'Account not found for email verification.' };
     }
 
-    if (cred.emailVerified && !cred.currentOtp) {
-      const user = this.getProfile(cred.userId);
-      return { success: true, user };
-    }
-
     if (!cred.currentOtp || cred.currentOtp !== otp.trim()) {
       return { success: false, error: 'Invalid verification code. Please check your OTP and try again.' };
     }
@@ -2323,12 +2332,13 @@ class DemoStore {
       return { success: false, error: 'No registered account found with this email. Please sign up first.' };
     }
 
-    // Verify password hash whenever password is supplied or credential has one
-    if (password !== undefined) {
-      const hashed = await hashPassword(password, cred.salt);
-      if (hashed !== cred.passwordHash) {
-        return { success: false, error: 'Incorrect password. Please try again.' };
-      }
+    // Always verify password hash (empty/undefined password cannot bypass authentication)
+    if (!password) {
+      return { success: false, error: 'Password is required to sign in.' };
+    }
+    const hashed = await hashPassword(password, cred.salt);
+    if (hashed !== cred.passwordHash) {
+      return { success: false, error: 'Incorrect password. Please try again.' };
     }
 
     // Check if email requires initial verification
@@ -2809,6 +2819,25 @@ class DemoStore {
       related_entity_id: sessionId,
     });
 
+    this.persist();
+    return sess;
+  }
+
+  public cancelSession(sessionId: string, reason?: string) {
+    const sess = this.state.sessions.find((s) => s.id === sessionId);
+    if (!sess) return null;
+    sess.status = 'cancelled';
+    sess.cancellation_reason = reason || 'Cancelled';
+    sess.updated_at = new Date().toISOString();
+    void supabaseService.upsertMentorshipSession(sess);
+    this.addNotification({
+      recipient_id: sess.student_id,
+      type: 'session_cancelled',
+      title: 'Mentorship Session Cancelled',
+      body: `Session "${sess.title}" was cancelled${reason ? `: ${reason}` : '.'}`,
+      related_entity_type: 'mentorship_session',
+      related_entity_id: sessionId,
+    });
     this.persist();
     return sess;
   }
@@ -4477,6 +4506,185 @@ class DemoStore {
       drive.registered_user_ids.push(userId);
       this.addXp(userId, 25, 'Registered for Placement Drive: ' + drive.company);
     }
+    this.persist();
+  }
+
+  // ==========================================
+  // ATRIA COMMUNITY 2.0: Synced Auth Profile Cache, Preferences,
+  // Bookmarks, Action Items, Reports & Growth Intelligence
+  // ==========================================
+  public upsertExternalProfile(profile: Profile, mentorProfile?: MentorProfile | null): void {
+    const idx = this.state.profiles.findIndex((p) => p.id === profile.id);
+    if (idx >= 0) {
+      this.state.profiles[idx] = { ...this.state.profiles[idx], ...profile };
+    } else {
+      this.state.profiles.unshift(profile);
+    }
+
+    if (mentorProfile) {
+      const mIdx = this.state.mentorProfiles.findIndex((m) => m.profile_id === mentorProfile.profile_id);
+      if (mIdx >= 0) {
+        this.state.mentorProfiles[mIdx] = { ...this.state.mentorProfiles[mIdx], ...mentorProfile };
+      } else {
+        this.state.mentorProfiles.unshift(mentorProfile);
+      }
+    }
+    this.persist();
+  }
+
+  public getUserPreferences(userId: string): UserPreferences {
+    const existing = (this.state.userPreferences || {})[userId];
+    if (existing) return existing;
+    const p = this.getProfile(userId);
+    return {
+      user_id: userId,
+      theme: 'dark',
+      profile_visibility: p?.profile_visibility || 'public',
+      email_notifications: true,
+      session_reminders: true,
+      opportunity_alerts: true,
+      weekly_digest: false,
+      updated_at: new Date().toISOString(),
+    };
+  }
+
+  public saveUserPreferences(userId: string, updates: Partial<UserPreferences>): UserPreferences {
+    if (!this.state.userPreferences) this.state.userPreferences = {};
+    const current = this.getUserPreferences(userId);
+    const next: UserPreferences = {
+      ...current,
+      ...updates,
+      user_id: userId,
+      updated_at: new Date().toISOString(),
+    };
+    this.state.userPreferences[userId] = next;
+
+    if (updates.profile_visibility) {
+      this.updateProfile(userId, { profile_visibility: updates.profile_visibility });
+    }
+    void supabaseService.upsertUserPreferences({
+      user_id: userId,
+      theme: next.theme,
+      profile_visibility: next.profile_visibility,
+      email_notifications: next.email_notifications,
+      session_reminders: next.session_reminders,
+      opportunity_alerts: next.opportunity_alerts,
+      weekly_digest: next.weekly_digest,
+    });
+
+    this.persist();
+    return next;
+  }
+
+  public getBookmarkedPostIds(userId: string): string[] {
+    return (this.state.postBookmarks || {})[userId] || [];
+  }
+
+  public toggleUserPostBookmark(postId: string, userId: string): boolean {
+    if (!this.state.postBookmarks) this.state.postBookmarks = {};
+    const current = this.state.postBookmarks[userId] || [];
+    const exists = current.includes(postId);
+    this.state.postBookmarks[userId] = exists
+      ? current.filter((id) => id !== postId)
+      : [...current, postId];
+    this.toggleBookmarkPost(postId);
+    return !exists;
+  }
+
+  public getContentReports(): ContentReport[] {
+    return this.state.contentReports || [];
+  }
+
+  public reportContent(data: {
+    reporter_id: string;
+    target_type: ContentReport['target_type'];
+    target_id: string;
+    reason: string;
+  }): ContentReport {
+    if (!this.state.contentReports) this.state.contentReports = [];
+    const report: ContentReport = {
+      id: 'rep-' + Date.now(),
+      reporter_id: data.reporter_id,
+      target_type: data.target_type,
+      target_id: data.target_id,
+      reason: data.reason.trim(),
+      status: 'pending',
+      created_at: new Date().toISOString(),
+    };
+    this.state.contentReports.unshift(report);
+    this.logAudit(data.reporter_id, 'CONTENT_REPORTED', data.target_type, {
+      targetId: data.target_id,
+      reason: data.reason,
+    });
+    this.persist();
+    return report;
+  }
+
+  public updateReportStatus(reportId: string, status: ContentReport['status'], adminId = 'admin'): void {
+    const rep = (this.state.contentReports || []).find((r) => r.id === reportId);
+    if (!rep) return;
+    rep.status = status;
+    this.logAudit(adminId, 'REPORT_MODERATED', rep.target_type, { reportId, status, targetId: rep.target_id });
+    this.persist();
+  }
+
+  public getActionItems(userId: string, role: UserRole): MentorshipActionItem[] {
+    const items = this.state.actionItems || [];
+    if (role === 'admin') return items;
+    if (role === 'mentor') return items.filter((a) => a.mentor_id === userId);
+    return items.filter((a) => a.student_id === userId);
+  }
+
+  public addActionItem(data: {
+    session_id?: string;
+    student_id: string;
+    mentor_id: string;
+    title: string;
+    description?: string;
+    priority?: MentorshipActionItem['priority'];
+    due_date?: string;
+  }): MentorshipActionItem {
+    if (!this.state.actionItems) this.state.actionItems = [];
+    const item: MentorshipActionItem = {
+      id: 'act-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+      session_id: data.session_id,
+      student_id: data.student_id,
+      mentor_id: data.mentor_id,
+      title: data.title.trim(),
+      description: data.description?.trim(),
+      priority: data.priority || 'medium',
+      status: 'pending',
+      due_date: data.due_date,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    this.state.actionItems.unshift(item);
+
+    const mentor = this.getProfile(data.mentor_id);
+    this.addNotification({
+      recipient_id: data.student_id,
+      type: 'system',
+      title: 'New Mentor Action Plan Item',
+      body: `${mentor?.full_name || 'Your Mentor'} assigned: "${item.title}"`,
+    });
+    this.persist();
+    return item;
+  }
+
+  public updateActionItemStatus(itemId: string, status: MentorshipActionItem['status']): void {
+    const item = (this.state.actionItems || []).find((a) => a.id === itemId);
+    if (!item) return;
+    item.status = status;
+    item.updated_at = new Date().toISOString();
+    if (status === 'completed') {
+      item.completed_at = new Date().toISOString();
+      this.addXp(item.student_id, 50, `Completed mentor action item: ${item.title}`);
+    }
+    this.persist();
+  }
+
+  public deleteGoal(goalId: string): void {
+    this.state.goals = this.state.goals.filter((g) => g.id !== goalId);
     this.persist();
   }
 }

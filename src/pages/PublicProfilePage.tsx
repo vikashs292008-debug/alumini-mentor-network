@@ -221,8 +221,13 @@ export const PublicProfilePage: React.FC = () => {
                 </button>
               </div>
 
-              <div className="pt-2 text-xs font-bold text-[#C7FF4A] dark:text-indigo-400">
-                <span>500+ Connections</span>
+              <div className="pt-2 text-xs font-semibold text-[#C7FF4A] tabular-nums">
+                <span>
+                  {state.connections.filter(
+                    (c) => c.status === 'accepted' && (c.requester_id === targetProfile.id || c.receiver_id === targetProfile.id)
+                  ).length}{' '}
+                  Network Connections
+                </span>
               </div>
             </div>
           </div>

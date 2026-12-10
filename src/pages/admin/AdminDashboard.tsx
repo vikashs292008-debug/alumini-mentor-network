@@ -35,6 +35,8 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { demoStore } from '../../services/demoStore';
 import { backendApi } from '../../services/apiClient';
+import { isSupabaseConfigured, supabase } from '../../lib/supabase';
+import { AtriaGrowthIntelligence } from '../../components/intelligence/AtriaGrowthIntelligence';
 
 export const AdminDashboard: React.FC = () => {
   const { user, profile } = useAuth();
@@ -205,50 +207,57 @@ export const AdminDashboard: React.FC = () => {
     reader.readAsText(file);
   };
 
-  const handleRunDiagnostics = () => {
+  const handleRunDiagnostics = async () => {
     setDiagnosticsRunning(true);
     setDiagnosticsResult(null);
-    setDiagnosticsLogs([
-      `[${new Date().toLocaleTimeString()}] Initializing ASIP database security integrity suite...`,
-      `[${new Date().toLocaleTimeString()}] Querying pg_tables & pg_class for Row Level Security (RLS) enforcement...`,
-    ]);
+    const logs: string[] = [
+      `[${new Date().toLocaleTimeString()}] Starting live platform health & security inspection...`,
+    ];
+    setDiagnosticsLogs([...logs]);
 
-    setTimeout(() => {
-      setDiagnosticsLogs((prev) => [
-        ...prev,
-        `[${new Date().toLocaleTimeString()}] CHECK 1/5: RLS policy verification across 16 tables -> PASS (100% enforced, 0 public write leaks)`,
-      ]);
-    }, 300);
+    const t0 = performance.now();
+    const health = await backendApi.getStatus();
+    const apiLatency = Math.round(performance.now() - t0);
+    logs.push(
+      `[${new Date().toLocaleTimeString()}] API Proxy (/api/backend-status): ${health.status.toUpperCase()} (${apiLatency}ms) • Email: ${health.services.emailDispatcher} • Gemini: ${health.services.geminiEngine}`
+    );
+    setDiagnosticsLogs([...logs]);
 
-    setTimeout(() => {
-      setDiagnosticsLogs((prev) => [
-        ...prev,
-        `[${new Date().toLocaleTimeString()}] CHECK 2/5: Foreign key & referential integrity constraints -> PASS (0 orphaned rows)`,
-      ]);
-    }, 600);
+    let dbHealthy = false;
+    if (isSupabaseConfigured) {
+      try {
+        const dbStart = performance.now();
+        const { error } = await supabase.from('profiles').select('id', { count: 'exact', head: true });
+        const dbMs = Math.round(performance.now() - dbStart);
+        if (!error) {
+          dbHealthy = true;
+          logs.push(`[${new Date().toLocaleTimeString()}] Supabase PostgreSQL Reachable (${dbMs}ms)`);
+        } else {
+          logs.push(`[${new Date().toLocaleTimeString()}] Supabase Query Response: ${error.message}`);
+        }
+      } catch (err: any) {
+        logs.push(`[${new Date().toLocaleTimeString()}] Supabase Network Probe Failed: ${err?.message || 'Offline'}`);
+      }
+    } else {
+      logs.push(`[${new Date().toLocaleTimeString()}] Supabase Env Unconfigured (Running Local Sandbox Store)`);
+    }
 
-    setTimeout(() => {
-      setDiagnosticsLogs((prev) => [
-        ...prev,
-        `[${new Date().toLocaleTimeString()}] CHECK 3/5: Double-booking session collision check -> PASS (Overlapping time slots rejected)`,
-        `[${new Date().toLocaleTimeString()}] CHECK 4/5: Credentials encryption check -> PASS (bcrypt/argon2 hashed in auth.users, client payload sanitized)`,
-      ]);
-    }, 900);
+    const openReports = demoStore.getContentReports().filter((r) => r.status === 'pending').length;
+    logs.push(
+      `[${new Date().toLocaleTimeString()}] Governance Queues: ${pendingMentors.length} pending mentors • ${pendingOpportunities.length} pending jobs • ${openReports} pending moderation reports`
+    );
 
-    setTimeout(() => {
-      setDiagnosticsLogs((prev) => [
-        ...prev,
-        `[${new Date().toLocaleTimeString()}] CHECK 5/5: Append-only audit log trigger immutability -> PASS (Tamper protection active)`,
-        `[${new Date().toLocaleTimeString()}] [PASS] ALL INTEGRITY & SECURITY CHECKS PASSED WITH 0 VULNERABILITIES DETECTED.`,
-      ]);
-      setDiagnosticsRunning(false);
-      setDiagnosticsResult({
-        passed: true,
-        message: 'All 16 tables verified. 0 RLS bypasses, 0 foreign key violations, 0 unhashed credentials.',
-        timestamp: new Date().toLocaleTimeString(),
-      });
-      toast.celebrate('Database & RLS Security Verified: 0 vulnerabilities found!');
-    }, 1200);
+    setDiagnosticsLogs([...logs]);
+    setDiagnosticsRunning(false);
+    setDiagnosticsResult({
+      passed: health.status === 'operational' && (!isSupabaseConfigured || dbHealthy),
+      message:
+        health.status === 'operational'
+          ? `Server proxy operational (${apiLatency}ms). ${isSupabaseConfigured ? (dbHealthy ? 'Supabase reachable.' : 'Check Supabase RLS/connectivity.') : 'Sandbox mode active.'}`
+          : 'Serverless API unreachable from browser. Check deployment or Vite server.',
+      timestamp: new Date().toLocaleTimeString(),
+    });
+    toast.info('Live platform diagnostics completed.');
   };
 
   const tableMatrix = [
@@ -498,13 +507,15 @@ export const AdminDashboard: React.FC = () => {
 
         {/* Tab 1: Overview */}
         {activeTab === 'overview' && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Action Required: Pending Mentors */}
-            <div className="bg-[#0C0C0C] p-6 rounded-xl border border-[#262626] shadow-xs space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-base font-bold text-white">Pending Mentor Approvals</h3>
-                <span className="text-xs text-[#A1A1AA]">{pendingMentors.length} queue items</span>
-              </div>
+          <div className="space-y-6">
+            <AtriaGrowthIntelligence />
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Action Required: Pending Mentors */}
+              <div className="surface-panel p-6 rounded-xl space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-base font-semibold">Pending Mentor Approvals</h3>
+                  <span className="text-xs text-zinc-400">{pendingMentors.length} queue items</span>
+                </div>
 
               {pendingMentors.length === 0 ? (
                 <p className="text-xs text-[#A1A1AA] py-4 text-center">
@@ -596,6 +607,7 @@ export const AdminDashboard: React.FC = () => {
                   ))}
                 </div>
               )}
+            </div>
             </div>
           </div>
         )}

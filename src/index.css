@@ -3,17 +3,40 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ============================================================================
-   DESIGN SYSTEM: PRECISION STUDIO DARK (Obsidian Slate + Acid Lime)
-   Atria Institute of Technology • AlumniConnect 2.0
+   ATRIA COMMUNITY 2.0 — UNIFIED DESIGN SYSTEM
+   Supports both Crisp Daylight Studio (Light) & Precision Studio Dark (Dark)
+   Connect. Learn. Grow. Achieve.
    ============================================================================ */
 :root {
-  --bg-primary: #09090b;
-  --bg-secondary: #111114;
-  --bg-surface: #18181c;
+  --surface-canvas: #f8fafc;
+  --surface-card: #ffffff;
+  --surface-inset: #f1f5f9;
+  --surface-hover: rgba(15, 23, 42, 0.04);
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --border-hairline: rgba(15, 23, 42, 0.1);
+  --border-strong: rgba(15, 23, 42, 0.18);
+  --accent-primary: #c7ff4a;
+  --accent-ink: #09090b;
+  --accent-secondary: #4f46e5;
+  --success: #16a34a;
+  --error: #dc2626;
+}
+
+.dark {
+  --surface-canvas: #09090b;
+  --surface-card: #111114;
+  --surface-inset: #18181c;
+  --surface-hover: rgba(255, 255, 255, 0.05);
   --text-primary: #fafafa;
   --text-secondary: #a1a1aa;
-  --border-color: rgba(255, 255, 255, 0.08);
-  --accent-lime: #c7ff4a;
+  --text-muted: #71717a;
+  --border-hairline: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --accent-primary: #c7ff4a;
+  --accent-ink: #09090b;
+  --accent-secondary: #818cf8;
   --success: #22c55e;
   --error: #ef4444;
 }
@@ -25,8 +48,8 @@
   }
 
   html, body {
-    background-color: #09090b;
-    color: #fafafa;
+    background-color: var(--surface-canvas);
+    color: var(--text-primary);
     font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -44,9 +67,9 @@
     font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   }
 
-  html:not(.dark) body {
-    background-color: #f8fafc;
-    color: #0f172a;
+  *:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
   }
 
   *, ::before, ::after {
@@ -66,44 +89,116 @@
   }
 }
 
-/* Studio Surfaces & Subtle Specular Hairlines */
+/* Studio Surface Primitives */
+.app-canvas {
+  background-color: var(--surface-canvas);
+  color: var(--text-primary);
+}
+
 .surface-panel {
-  background: #111114;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background-color: var(--surface-card);
+  border: 1px solid var(--border-hairline);
+  color: var(--text-primary);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.04);
+}
+
+.dark .surface-panel {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 
+.surface-inset {
+  background-color: var(--surface-inset);
+  border: 1px solid var(--border-hairline);
+  color: var(--text-primary);
+}
+
 .glass-panel {
-  background: rgba(17, 17, 20, 0.78);
+  background: rgba(255, 255, 255, 0.88);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-hairline);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+}
+
+.dark .glass-panel {
+  background: rgba(17, 17, 20, 0.82);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+
+/* Ensure existing domain pages honor Light Mode cleanly when user toggles ThemeToggle */
+html:not(.dark) .bg-\[\#050505\],
+html:not(.dark) .bg-\[\#09090B\],
+html:not(.dark) .bg-\[\#09090b\] {
+  background-color: #f8fafc !important;
+}
+
+html:not(.dark) .bg-\[\#0C0C0C\],
+html:not(.dark) .bg-\[\#111114\],
+html:not(.dark) .bg-\[\#141414\],
+html:not(.dark) .bg-\[\#18181C\],
+html:not(.dark) .bg-\[\#1C1C1C\] {
+  background-color: #ffffff !important;
+}
+
+html:not(.dark) .text-white,
+html:not(.dark) .text-\[\#FAFAFA\],
+html:not(.dark) .text-\[\#F5F5F5\],
+html:not(.dark) .text-\[\#E4E4E7\],
+html:not(.dark) .text-zinc-200 {
+  color: #0f172a !important;
+}
+
+/* Preserve black text inside primary lime action buttons in both modes */
+html:not(.dark) .bg-\[\#C7FF4A\],
+html:not(.dark) .bg-\[\#C7FF4A\] * {
+  color: #09090b !important;
+}
+
+html:not(.dark) .text-\[\#A1A1AA\],
+html:not(.dark) .text-zinc-300,
+html:not(.dark) .text-zinc-400 {
+  color: #475569 !important;
+}
+
+html:not(.dark) .text-\[\#71717A\] {
+  color: #64748b !important;
+}
+
+html:not(.dark) .border-\[\#262626\],
+html:not(.dark) .border-\[\#1C1C1C\],
+html:not(.dark) .border-white\/\[0\.07\],
+html:not(.dark) .border-white\/\[0\.08\],
+html:not(.dark) .border-white\/\[0\.1\] {
+  border-color: rgba(15, 23, 42, 0.12) !important;
 }
 
 .aurora-glow {
+  background:
+    radial-gradient(ellipse 65% 40% at 50% 0%, rgba(199, 255, 74, 0.12), transparent 65%),
+    radial-gradient(ellipse 50% 35% at 85% 15%, rgba(79, 70, 229, 0.05), transparent 60%);
+}
+
+.dark .aurora-glow {
   background:
     radial-gradient(ellipse 65% 40% at 50% 0%, rgba(199, 255, 74, 0.07), transparent 65%),
     radial-gradient(ellipse 50% 35% at 85% 15%, rgba(255, 255, 255, 0.03), transparent 60%);
 }
 
-.glow-border-violet {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 16px 40px rgba(0, 0, 0, 0.45);
-}
-
-.glow-border-cyan {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 16px 40px rgba(0, 0, 0, 0.45);
-}
-
 .bg-tech-grid {
   background-size: 40px 40px;
+  background-image:
+    linear-gradient(to right, rgba(15, 23, 42, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.04) 1px, transparent 1px);
+}
+
+.dark .bg-tech-grid {
   background-image:
     linear-gradient(to right, rgba(255, 255, 255, 0.024) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(255, 255, 255, 0.024) 1px, transparent 1px);
 }
 
 .bg-radial-spotlight {
-  background: radial-gradient(circle at 50% 0%, rgba(199, 255, 74, 0.08) 0%, rgba(255, 255, 255, 0.02) 45%, transparent 72%);
+  background: radial-gradient(circle at 50% 0%, rgba(199, 255, 74, 0.09) 0%, rgba(255, 255, 255, 0.02) 45%, transparent 72%);
 }
 
 /* Custom scrollbars */
@@ -112,39 +207,22 @@
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #0C0C0C;
+  background: var(--surface-canvas);
 }
 ::-webkit-scrollbar-thumb {
-  background: #262626;
+  background: var(--border-strong);
   border-radius: 3px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #52525B;
 }
 
 .hover-lift {
-  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, border-color 0.2s ease;
 }
 .hover-lift:hover {
   transform: translateY(-2px);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), 0 0 20px rgba(139, 92, 246, 0.12);
-}
-
-@keyframes marqueeScroll {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
-}
-.animate-marquee {
-  display: flex;
-  width: max-content;
-  animation: marqueeScroll 28s linear infinite;
-}
-.animate-marquee:hover {
-  animation-play-state: paused;
 }
 
 @keyframes fadeScaleIn {
-  from { opacity: 0; transform: scale(0.96); }
+  from { opacity: 0; transform: scale(0.97); }
   to { opacity: 1; transform: scale(1); }
 }
 .animate-fade-scale {

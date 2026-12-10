@@ -166,23 +166,36 @@ export const ReferralDeskPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Quick Stats Grid */}
+          {/* Live Referral Stats Grid (Computed directly from real store records) */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-8 pt-6 border-t border-[#262626]">
             <div>
-              <div className="text-xs text-[#A1A1AA]">Active Alumni Mentors</div>
-              <div className="text-2xl font-bold text-white">140+</div>
+              <div className="text-xs text-[#A1A1AA]">Verified Alumni Mentors</div>
+              <div className="text-2xl font-bold text-white tabular-nums">
+                {storeState.mentorProfiles.filter((m) => m.verification_status === 'approved').length}
+              </div>
             </div>
             <div>
-              <div className="text-xs text-[#A1A1AA]">Partner Companies</div>
-              <div className="text-2xl font-bold text-[#C7FF4A]">48 Top Tech</div>
+              <div className="text-xs text-[#A1A1AA]">Active Companies</div>
+              <div className="text-2xl font-bold text-[#C7FF4A] tabular-nums">
+                {new Set(storeState.mentorProfiles.map((m) => m.current_company).filter(Boolean)).size}
+              </div>
             </div>
             <div>
-              <div className="text-xs text-[#A1A1AA]">Interview Conversion</div>
-              <div className="text-2xl font-bold text-white">4.2x Faster</div>
+              <div className="text-xs text-[#A1A1AA]">Referral Requests</div>
+              <div className="text-2xl font-bold text-white tabular-nums">{referrals.length}</div>
             </div>
             <div>
-              <div className="text-xs text-[#A1A1AA]">Offers Extended</div>
-              <div className="text-2xl font-bold text-[#22C55E]">86 Offers</div>
+              <div className="text-xs text-[#A1A1AA]">Submitted / Referred</div>
+              <div className="text-2xl font-bold text-[#22C55E] tabular-nums">
+                {
+                  referrals.filter(
+                    (r) =>
+                      r.status === 'submitted_to_hr' ||
+                      r.status === 'interview_scheduled' ||
+                      r.status === 'offered'
+                  ).length
+                }
+              </div>
             </div>
           </div>
         </div>

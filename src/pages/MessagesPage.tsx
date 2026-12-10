@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { demoStore } from '../services/demoStore';
+import { supabaseService } from '../services/supabaseService';
 
 export const MessagesPage: React.FC = () => {
   const { user } = useAuth();
@@ -25,9 +26,6 @@ export const MessagesPage: React.FC = () => {
 
   const [activeConvId, setActiveConvId] = useState<string | null>(null);
   const [inputText, setInputText] = useState('');
-  const [isOtherTyping, setIsOtherTyping] = useState(false);
-  const [isRecordingVoice, setIsRecordingVoice] = useState(false);
-  const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [showCodeComposer, setShowCodeComposer] = useState(false);
   const [codeSnippet, setCodeSnippet] = useState('');
   const [playingVoiceId, setPlayingVoiceId] = useState<string | null>(null);
@@ -36,17 +34,12 @@ export const MessagesPage: React.FC = () => {
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // Recording timer
   useEffect(() => {
-    if (!isRecordingVoice) {
-      setRecordingSeconds(0);
-      return;
-    }
-    const interval = setInterval(() => {
-      setRecordingSeconds((s) => s + 1);
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [isRecordingVoice]);
+    if (!activeConvId) return;
+    return supabaseService.subscribeToConversationMessages(activeConvId, () => {
+      forceUpdate((n) => n + 1);
+    });
+  }, [activeConvId]);
 
   // Conversations where user is either student or mentor
   const myConversations = useMemo(() => {
@@ -84,21 +77,7 @@ export const MessagesPage: React.FC = () => {
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [activeMessages.length, isOtherTyping]);
-
-  const triggerSimulatedTypingReply = (convId: string, otherUserId?: string) => {
-    if (!otherUserId) return;
-    setIsOtherTyping(true);
-    setTimeout(() => {
-      setIsOtherTyping(false);
-      demoStore.sendMessage(
-        convId,
-        otherUserId,
-        'Got it! Let us review that together in our next 1:1 architecture room session.'
-      );
-      forceUpdate((n) => n + 1);
-    }, 1800);
-  };
+  }, [activeMessages.length]);
 
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
@@ -106,15 +85,6 @@ export const MessagesPage: React.FC = () => {
 
     demoStore.sendMessage(activeConvId, user.id, inputText.trim());
     setInputText('');
-    forceUpdate((n) => n + 1);
-    triggerSimulatedTypingReply(activeConvId, activeConversation?.otherUser?.id);
-  };
-
-  const handleSendVoiceNote = () => {
-    if (!activeConvId || !user) return;
-    const duration = Math.max(2, recordingSeconds);
-    setIsRecordingVoice(false);
-    demoStore.sendMessage(activeConvId, user.id, `[VOICE_NOTE:${duration}s] Audio mentorship update (${duration}s)`);
     forceUpdate((n) => n + 1);
   };
 
@@ -295,13 +265,7 @@ export const MessagesPage: React.FC = () => {
                         {activeConversation.otherUser?.full_name}
                       </h3>
                       <p className="text-[11px] text-[#A1A1AA] truncate">
-                        {isOtherTyping ? (
-                          <span className="text-[#C7FF4A] font-mono animate-pulse">
-                            {activeConversation.otherUser?.full_name?.split(' ')[0]} is typing...
-                          </span>
-                        ) : (
-                          activeConversation.otherUser?.headline || activeConversation.topic
-                        )}
+                        {activeConversation.otherUser?.headline || activeConversation.topic}
                       </p>
                     </div>
                   </div>
@@ -352,20 +316,6 @@ export const MessagesPage: React.FC = () => {
                     );
                   })}
 
-                  {isOtherTyping && (
-                    <div className="flex items-start">
-                      <div className="px-4 py-2.5 rounded-2xl bg-[#141414] border border-[#262626] text-xs text-[#A1A1AA] flex items-center gap-2">
-                        <div className="flex gap-1">
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#C7FF4A] animate-bounce" />
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#C7FF4A] animate-bounce [animation-delay:0.15s]" />
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#C7FF4A] animate-bounce [animation-delay:0.3s]" />
-                        </div>
-                        <span className="text-[11px] font-mono">
-                          {activeConversation.otherUser?.full_name?.split(' ')[0]} is typing...
-                        </span>
-                      </div>
-                    </div>
-                  )}
                   <div ref={messagesEndRef} />
                 </div>
 
@@ -420,48 +370,21 @@ export const MessagesPage: React.FC = () => {
                     <Code2 className="w-4 h-4" />
                   </button>
 
-                  {isRecordingVoice ? (
-                    <div className="flex-1 flex items-center justify-between px-4 py-2 bg-red-500/10 border border-red-500/30 rounded-full text-xs text-red-400 font-mono">
-                      <span className="flex items-center gap-2">
-                        <span className="w-2 h-2 rounded-full bg-red-500 animate-ping" />
-                        Recording voice note... {recordingSeconds}s
-                      </span>
-                      <button
-                        type="button"
-                        onClick={handleSendVoiceNote}
-                        className="px-3 py-1 rounded-full bg-[#C7FF4A] text-black font-bold text-[11px] flex items-center gap-1"
-                      >
-                        <Square className="w-3 h-3 fill-current" />
-                        Send Audio
-                      </button>
-                    </div>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => setIsRecordingVoice(true)}
-                        className="p-2.5 rounded-xl bg-[#141414] border border-[#262626] text-[#A1A1AA] hover:text-[#C7FF4A] transition-colors shrink-0"
-                        title="Record Voice Note"
-                      >
-                        <Mic className="w-4 h-4" />
-                      </button>
-
                       <input
                         type="text"
                         value={inputText}
                         onChange={(e) => setInputText(e.target.value)}
-                        placeholder="Type message, share code, or send a voice note..."
-                        className="flex-1 min-w-0 px-4 py-2.5 text-xs bg-[#141414] border border-[#262626] rounded-full focus:outline-none focus:border-[#C7FF4A] text-white placeholder-[#71717A]"
+                        placeholder="Write a direct message or attach a code snippet..."
+                        className="flex-1 min-w-0 px-4 py-2.5 text-xs surface-inset rounded-xl focus:outline-none focus:border-[#C7FF4A] placeholder-[#71717A]"
                       />
                       <button
                         type="submit"
                         disabled={!inputText.trim()}
-                        className="p-2.5 bg-[#C7FF4A] text-black rounded-full hover:bg-[#b5f530] disabled:opacity-40 transition-colors shrink-0"
+                        aria-label="Send message"
+                        className="p-2.5 bg-[#C7FF4A] text-[#09090B] rounded-xl hover:bg-[#d2ff6e] disabled:opacity-40 transition-colors shrink-0 cursor-pointer"
                       >
                         <Send className="w-4 h-4" />
                       </button>
-                    </>
-                  )}
                 </form>
               </>
             ) : (

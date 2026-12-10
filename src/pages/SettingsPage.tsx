@@ -20,6 +20,8 @@ import { Badge } from '../components/common/Badge';
 import { useAuth } from '../context/AuthContext';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { backendApi } from '../services/apiClient';
+import { demoStore } from '../services/demoStore';
+import { useTheme } from '../context/ThemeContext';
 
 interface ApiStatus {
   status: 'idle' | 'checking' | 'ok' | 'error' | 'partial';
@@ -28,11 +30,15 @@ interface ApiStatus {
 }
 
 export const SettingsPage: React.FC = () => {
-  const { profile } = useAuth();
-  const [emailNotifs, setEmailNotifs] = useState(true);
-  const [sessionReminders, setSessionReminders] = useState(true);
-  const [opportunityAlerts, setOpportunityAlerts] = useState(true);
-  const [visibility, setVisibility] = useState('public');
+  const { profile, user } = useAuth();
+  const { theme } = useTheme();
+  const storedPrefs = user ? demoStore.getUserPreferences(user.id) : null;
+  const [emailNotifs, setEmailNotifs] = useState(storedPrefs?.email_notifications ?? true);
+  const [sessionReminders, setSessionReminders] = useState(storedPrefs?.session_reminders ?? true);
+  const [opportunityAlerts, setOpportunityAlerts] = useState(storedPrefs?.opportunity_alerts ?? true);
+  const [visibility, setVisibility] = useState<'public' | 'network' | 'private'>(
+    storedPrefs?.profile_visibility || profile?.profile_visibility || 'public'
+  );
   const [saved, setSaved] = useState(false);
 
   const [emailStatus, setEmailStatus] = useState<ApiStatus>({ status: 'idle', label: 'Ready' });
@@ -48,11 +54,19 @@ export const SettingsPage: React.FC = () => {
     try {
       const status = await backendApi.getStatus();
       const match = await backendApi.calculateMatchScore(['React', 'TypeScript', 'Node.js'], ['React', 'TypeScript', 'Docker', 'Kubernetes']);
-      setAiBackendStatus({
-        status: 'ok',
-        label: `OpenAI Copilot Active (${match.score}% match check)`,
-        detail: `Uptime: ${status.uptimeSeconds}s • Model: gpt-4o-mini`,
-      });
+      if (status.status === 'offline') {
+        setAiBackendStatus({
+          status: 'partial',
+          label: `Client Match Engine Active (${match.score}% check)`,
+          detail: 'Serverless API unreachable in current context; deterministic fallbacks operational.',
+        });
+      } else {
+        setAiBackendStatus({
+          status: 'ok',
+          label: `AI Engine Operational (${match.score}% match check)`,
+          detail: `Gemini: ${status.services.geminiEngine} • OpenAI: ${status.services.openaiEngine} • Uptime: ${status.uptimeSeconds}s`,
+        });
+      }
     } catch (err: any) {
       setAiBackendStatus({ status: 'error', label: 'AI Engine unreachable', detail: err.message });
     }
@@ -61,6 +75,15 @@ export const SettingsPage: React.FC = () => {
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
+    if (user) {
+      demoStore.saveUserPreferences(user.id, {
+        theme,
+        profile_visibility: visibility,
+        email_notifications: emailNotifs,
+        session_reminders: sessionReminders,
+        opportunity_alerts: opportunityAlerts,
+      });
+    }
     setSaved(true);
     setTimeout(() => setSaved(false), 2500);
   };
@@ -316,7 +339,7 @@ export const SettingsPage: React.FC = () => {
                     name="visibility"
                     value={opt.val}
                     checked={visibility === opt.val}
-                    onChange={(e) => setVisibility(e.target.value)}
+                    onChange={(e) => setVisibility(e.target.value as 'public' | 'network' | 'private')}
                     className="accent-[#C7FF4A]"
                   />
                   <div>

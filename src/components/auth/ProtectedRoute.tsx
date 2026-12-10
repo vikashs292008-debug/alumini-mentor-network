@@ -11,12 +11,13 @@ interface ProtectedRouteProps {
 }
 
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowedRoles }) => {
-  const { user, role, isLoading } = useAuth();
+  const { user, role, isLoading, authMode } = useAuth();
   const location = useLocation();
 
   // Determine whether this route is a restricted Mentor or Admin portal requiring passkey unlock
+  // In live Supabase JWT mode with verified institutional role matching the route, role guard already checks DB role.
   const requiredPortal: 'mentor' | 'admin' | null =
-    allowedRoles && !allowedRoles.includes('student')
+    allowedRoles && !allowedRoles.includes('student') && authMode === 'sandbox'
       ? allowedRoles.includes('admin') && !allowedRoles.includes('mentor')
         ? 'admin'
         : role === 'admin'

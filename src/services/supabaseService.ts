@@ -538,30 +538,132 @@ class SupabaseService {
     }
   }
 
-  public async clearAllCloudData(): Promise<void> {
-    if (!isSupabaseConfigured) return;
-    if (typeof window === 'undefined' || import.meta.env?.MODE === 'test') return;
-    const tables = [
-      'post_comments',
-      'post_likes',
-      'community_posts',
-      'event_registrations',
-      'events',
-      'saved_opportunities',
-      'opportunities',
-      'saved_mentors',
-      'feedback',
-      'mentorship_sessions',
-      'mentorship_requests',
-      'messages',
-      'conversations',
-      'notifications',
-      'mentor_profiles',
-      'profiles',
-    ];
-    for (const tbl of tables) {
-      const col = tbl === 'mentor_profiles' ? 'profile_id' : 'id';
-      await supabase.from(tbl).delete().not(col, 'is', null);
+  // Note: Unauthenticated client-side clearAllCloudData() intentionally removed for production safety.
+
+  // --------------------------------------------------------------------------
+  // USER PREFERENCES & ATOMIC MENTORSHIP RPCs
+  // --------------------------------------------------------------------------
+  public async getUserPreferences(userId: string): Promise<any | null> {
+    if (!isSupabaseConfigured) return null;
+    try {
+      const { data, error } = await supabase
+        .from('user_preferences')
+        .select('*')
+        .eq('user_id', userId)
+        .maybeSingle();
+      if (error) return null;
+      return data;
+    } catch {
+      return null;
+    }
+  }
+
+  public async upsertUserPreferences(prefs: {
+    user_id: string;
+    theme: 'light' | 'dark' | 'system';
+    profile_visibility: 'public' | 'network' | 'private';
+    email_notifications: boolean;
+    session_reminders: boolean;
+    opportunity_alerts: boolean;
+    weekly_digest?: boolean;
+  }): Promise<boolean> {
+    if (!isSupabaseConfigured) return false;
+    try {
+      const { error } = await supabase.from('user_preferences').upsert({
+        ...prefs,
+        updated_at: new Date().toISOString(),
+      });
+      if (error) console.warn('[SupabaseService] upsertUserPreferences error:', error.message);
+      return !error;
+    } catch {
+      return false;
+    }
+  }
+
+  public async bookSessionAtomic(params: {
+    request_id: string;
+    title: string;
+    start_at: string;
+    end_at: string;
+    meeting_method?: string;
+    meeting_url?: string;
+    agenda?: string;
+  }): Promise<{ success: boolean; session_id?: string; error?: string }> {
+    if (!isSupabaseConfigured) return { success: false, error: 'Supabase not configured' };
+    try {
+      const { data, error } = await supabase.rpc('book_mentorship_session_atomic', {
+        p_request_id: params.request_id,
+        p_title: params.title,
+        p_start_at: params.start_at,
+        p_end_at: params.end_at,
+        p_meeting_method: params.meeting_method || 'google_meet',
+        p_meeting_url: params.meeting_url || null,
+        p_agenda: params.agenda || null,
+      });
+      if (error) return { success: false, error: error.message };
+      return { success: true, session_id: data?.session_id };
+    } catch (err: any) {
+      return { success: false, error: err?.message || 'Booking RPC failed' };
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // SECURE VALIDATED FILE UPLOADS (Supabase Storage)
+  // --------------------------------------------------------------------------
+  public async validateAndUploadFile(
+    bucket: 'avatars' | 'resumes' | 'project-attachments' | 'event-media' | 'community-media',
+    userId: string,
+    file: File
+  ): Promise<{ path?: string; publicUrl?: string; error?: string }> {
+    const allowedByBucket: Record<string, { maxBytes: number; mimes: string[] }> = {
+      avatars: { maxBytes: 3 * 1024 * 1024, mimes: ['image/jpeg', 'image/png', 'image/webp'] },
+      resumes: {
+        maxBytes: 10 * 1024 * 1024,
+        mimes: [
+          'application/pdf',
+          'application/msword',
+          'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        ],
+      },
+      'project-attachments': {
+        maxBytes: 10 * 1024 * 1024,
+        mimes: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'],
+      },
+      'event-media': { maxBytes: 5 * 1024 * 1024, mimes: ['image/jpeg', 'image/png', 'image/webp'] },
+      'community-media': { maxBytes: 5 * 1024 * 1024, mimes: ['image/jpeg', 'image/png', 'image/webp'] },
+    };
+
+    const rules = allowedByBucket[bucket];
+    if (!rules) return { error: 'Unsupported upload bucket.' };
+    if (file.size > rules.maxBytes) {
+      return { error: `File exceeds ${(rules.maxBytes / (1024 * 1024)).toFixed(0)}MB size limit.` };
+    }
+    if (!rules.mimes.includes(file.type)) {
+      return { error: `Unsupported file type "${file.type}".` };
+    }
+    if (!isSupabaseConfigured) {
+      return { error: 'Cloud storage requires live Supabase configuration.' };
+    }
+
+    const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+    const storagePath = `${userId}/${Date.now()}_${cleanName}`;
+
+    try {
+      const { error } = await supabase.storage.from(bucket).upload(storagePath, file, {
+        upsert: false,
+        contentType: file.type,
+      });
+      if (error) return { error: error.message };
+
+      if (bucket === 'resumes') {
+        const { data: signed } = await supabase.storage.from(bucket).createSignedUrl(storagePath, 3600);
+        return { path: storagePath, publicUrl: signed?.signedUrl };
+      }
+
+      const { data: pub } = supabase.storage.from(bucket).getPublicUrl(storagePath);
+      return { path: storagePath, publicUrl: pub?.publicUrl };
+    } catch (err: any) {
+      return { error: err?.message || 'File upload failed.' };
     }
   }
 
@@ -581,7 +683,10 @@ class SupabaseService {
         console.warn('[SupabaseService] getMessages error:', error.message);
         return [];
       }
-      return data || [];
+      return (data || []).map((row: any) => ({
+        ...row,
+        body: row.body ?? row.content ?? '',
+      }));
     } catch (err: any) {
       console.warn('[SupabaseService] getMessages exception:', err.message);
       return [];
@@ -591,7 +696,7 @@ class SupabaseService {
   public async sendMessage(params: {
     conversation_id: string;
     sender_id: string;
-    recipient_id: string;
+    recipient_id?: string;
     content: string;
   }): Promise<any | null> {
     if (!isSupabaseConfigured) return null;
@@ -602,9 +707,7 @@ class SupabaseService {
           id: crypto.randomUUID(),
           conversation_id: params.conversation_id,
           sender_id: params.sender_id,
-          recipient_id: params.recipient_id,
-          content: params.content,
-          is_read: false,
+          body: params.content,
           created_at: new Date().toISOString(),
         })
         .select('*, sender:profiles(*)')
@@ -619,6 +722,51 @@ class SupabaseService {
       console.warn('[SupabaseService] sendMessage exception:', err.message);
       return null;
     }
+  }
+
+  // --------------------------------------------------------------------------
+  // SELECTIVE REALTIME SUBSCRIPTIONS (Scoped by entity/recipient)
+  // --------------------------------------------------------------------------
+  public subscribeToConversationMessages(conversationId: string, onInsert: (msg: any) => void) {
+    if (!isSupabaseConfigured) return () => {};
+    const channel = supabase
+      .channel(`conv_msgs_${conversationId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'messages',
+          filter: `conversation_id=eq.${conversationId}`,
+        },
+        (payload) => onInsert(payload.new)
+      )
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }
+
+  public subscribeToUserNotifications(userId: string, onInsert: (notif: any) => void) {
+    if (!isSupabaseConfigured) return () => {};
+    const channel = supabase
+      .channel(`user_notifs_${userId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'notifications',
+          filter: `recipient_id=eq.${userId}`,
+        },
+        (payload) => onInsert(payload.new)
+      )
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
   }
 
   // --------------------------------------------------------------------------

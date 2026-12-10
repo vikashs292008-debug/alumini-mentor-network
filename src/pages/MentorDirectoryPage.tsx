@@ -54,7 +54,13 @@ export const MentorDirectoryPage: React.FC = () => {
 
   const recommendations = useMemo(() => {
     if (profile && profile.role === 'student') {
-      return calculateMentorRecommendations(profile, verifiedMentors);
+      const onboarding = demoStore.getOnboarding(profile.id);
+      return calculateMentorRecommendations(profile, verifiedMentors, {
+        department: profile.department,
+        targetRole: profile.target_role || onboarding?.target_role,
+        skills: [...(profile.skills || []), ...(onboarding?.skills || [])],
+        interests: onboarding?.interests || [],
+      });
     }
     return [];
   }, [profile, verifiedMentors]);

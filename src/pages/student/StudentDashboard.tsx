@@ -46,6 +46,7 @@ import { Badge } from '../../components/common/Badge';
 import { Modal } from '../../components/common/Modal';
 import { EmptyState } from '../../components/common/EmptyState';
 import { VideoCallRoomModal } from '../../components/mentorship/VideoCallRoomModal';
+import { AtriaGrowthIntelligence } from '../../components/intelligence/AtriaGrowthIntelligence';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { demoStore } from '../../services/demoStore';
@@ -546,8 +547,11 @@ export const StudentDashboard: React.FC = () => {
               </div>
             </div>
 
+            {/* Flagship Atria Growth Intelligence Summary */}
+            <AtriaGrowthIntelligence compact />
+
             {/* Productivity 2.0 Command Center */}
-            <div className="bg-[#0C0C0C] rounded-2xl border border-[#262626] p-6 shadow-xl space-y-6">
+            <div className="surface-panel rounded-xl p-6 space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-2">

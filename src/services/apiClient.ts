@@ -1,7 +1,10 @@
 // ============================================================================
-// AlumniConnect Enterprise Backend API Client (TECH VORTEX)
+// ATRIA COMMUNITY 2.0 — Backend Serverless API Client
 // Server-side proxied calls — no sensitive API keys in client bundle.
+// Automatically attaches Supabase JWT Bearer token when authenticated.
 // ============================================================================
+
+import { supabase, isSupabaseConfigured } from '../lib/supabase';
 
 export interface BackendStatus {
   status: string;
@@ -12,8 +15,13 @@ export interface BackendStatus {
     supabaseDb: string;
     emailDispatcher?: string;
     openaiEngine?: string;
+    geminiEngine?: string;
     atsResumeAnalyzer: string;
     interviewEvaluator: string;
+    portalPasskeys?: {
+      mentorConfigured: boolean;
+      adminConfigured: boolean;
+    };
   };
   timestamp: string;
 }
@@ -23,6 +31,7 @@ export interface MatchScoreResult {
   matchingSkills: string[];
   missingSkills: string[];
   recommendationLevel: string;
+  source?: string;
   generatedAt: string;
 }
 
@@ -39,6 +48,12 @@ export interface ResumeAtsResult {
   actionItems: string[];
   source?: string;
   evaluatedAt: string;
+}
+
+export interface BulletRewriteResult {
+  rewritten: string;
+  tip: string;
+  source?: string;
 }
 
 export interface InterviewFeedbackResult {
@@ -78,25 +93,40 @@ export interface MeetingSummaryResult {
   generatedAt: string;
 }
 
+async function getAuthHeaders(): Promise<Record<string, string>> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (isSupabaseConfigured) {
+    try {
+      const { data } = await supabase.auth.getSession();
+      const token = data?.session?.access_token;
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+    } catch {
+      // no active auth token
+    }
+  }
+  return headers;
+}
+
 class BackendApiClient {
   async getStatus(): Promise<BackendStatus> {
     try {
-      const res = await fetch('/api/backend-status');
+      const res = await fetch('/api/backend-status', { signal: AbortSignal.timeout(5000) });
       if (res.ok) return await res.json();
     } catch {
-      // Offline fallback
+      // Backend unreachable (e.g. unit test / offline mode)
     }
     return {
-      status: 'operational',
-      uptimeSeconds: 120,
-      version: '3.0.0-tech-vortex',
-      environment: 'development',
+      status: 'offline',
+      uptimeSeconds: 0,
+      version: '2.0.0-atria',
+      environment: 'offline',
       services: {
-        supabaseDb: 'connected',
-        emailDispatcher: 'gmail-smtp-active',
-        openaiEngine: 'configured',
-        atsResumeAnalyzer: 'ready',
-        interviewEvaluator: 'ready',
+        supabaseDb: isSupabaseConfigured ? 'configured-unverified' : 'unconfigured',
+        emailDispatcher: 'unreachable',
+        openaiEngine: 'unreachable',
+        geminiEngine: 'unreachable',
+        atsResumeAnalyzer: 'local-fallback',
+        interviewEvaluator: 'local-fallback',
       },
       timestamp: new Date().toISOString(),
     };
@@ -104,39 +134,61 @@ class BackendApiClient {
 
   async calculateMatchScore(candidateSkills: string[], targetSkills: string[]): Promise<MatchScoreResult> {
     try {
+      const headers = await getAuthHeaders();
       const res = await fetch('/api/ai-match', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({ candidateSkills, targetSkills }),
+        signal: AbortSignal.timeout(8000),
       });
       if (res.ok) return await res.json();
     } catch {
-      // Fallback calculation
+      // Deterministic client calculation
     }
 
-    const overlap = candidateSkills.filter((s) =>
-      targetSkills.some((ts) => ts.toLowerCase().includes(s.toLowerCase()))
+    const candLower = candidateSkills.map((s) => s.toLowerCase());
+    const overlap = targetSkills.filter((ts) =>
+      candLower.some((cs) => ts.toLowerCase().includes(cs) || cs.includes(ts.toLowerCase()))
     );
-    const score = Math.min(95, Math.max(60, Math.round((overlap.length / Math.max(1, targetSkills.length)) * 35 + 62)));
+    const ratio = overlap.length / Math.max(1, targetSkills.length);
+    const score = Math.min(98, Math.max(20, Math.round(ratio * 75 + 20)));
 
     return {
       score,
       matchingSkills: overlap,
-      missingSkills: targetSkills.filter((ts) => !overlap.some((s) => ts.toLowerCase().includes(s.toLowerCase()))),
-      recommendationLevel: score >= 80 ? 'Strong Match' : 'Moderate Match',
+      missingSkills: targetSkills.filter((ts) => !overlap.includes(ts)),
+      recommendationLevel: score >= 80 ? 'Strong Match' : score >= 55 ? 'Moderate Match' : 'Upskill Recommended',
+      source: 'deterministic-client-fallback',
       generatedAt: new Date().toISOString(),
     };
   }
 
   async evaluateResumeAts(targetRole: string, resumeText: string): Promise<ResumeAtsResult> {
+    const headers = await getAuthHeaders();
     const res = await fetch('/api/ai-resume-score', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify({ targetRole, resumeText }),
+      signal: AbortSignal.timeout(18_000),
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
       throw new Error(err.error || 'Resume analysis failed');
+    }
+    return await res.json();
+  }
+
+  async rewriteResumeBullet(bullet: string, targetRole: string): Promise<BulletRewriteResult> {
+    const headers = await getAuthHeaders();
+    const res = await fetch('/api/ai-rewrite-bullet', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ bullet, targetRole }),
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Could not rewrite bullet point');
     }
     return await res.json();
   }
@@ -146,10 +198,12 @@ class BackendApiClient {
     solutionNotes: string,
     interviewType: 'technical' | 'hr' = 'technical'
   ): Promise<InterviewFeedbackResult> {
+    const headers = await getAuthHeaders();
     const res = await fetch('/api/ai-interview-feedback', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify({ questionTitle, solutionNotes, interviewType }),
+      signal: AbortSignal.timeout(18_000),
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
@@ -163,10 +217,12 @@ class BackendApiClient {
     currentSkills: string[],
     dreamCompanies: string[] = []
   ): Promise<GeneratedRoadmapResult> {
+    const headers = await getAuthHeaders();
     const res = await fetch('/api/ai-roadmap', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify({ targetCareer, currentSkills, dreamCompanies }),
+      signal: AbortSignal.timeout(18_000),
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
@@ -180,10 +236,12 @@ class BackendApiClient {
     mentorConsent: boolean;
     studentConsent: boolean;
   }): Promise<MeetingSummaryResult> {
+    const headers = await getAuthHeaders();
     const res = await fetch('/api/ai-meeting-summary', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify(params),
+      signal: AbortSignal.timeout(18_000),
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
@@ -192,12 +250,17 @@ class BackendApiClient {
     return await res.json();
   }
 
-  async verifyPortalPasskey(role: 'mentor' | 'admin', passkey: string): Promise<{ verified: boolean; error?: string }> {
+  async verifyPortalPasskey(
+    role: 'mentor' | 'admin',
+    passkey: string
+  ): Promise<{ verified: boolean; error?: string }> {
     try {
+      const headers = await getAuthHeaders();
       const res = await fetch('/api/verify-portal-passkey', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({ role, passkey }),
+        signal: AbortSignal.timeout(8000),
       });
       const data = await res.json().catch(() => ({}));
       return { verified: res.ok && Boolean(data.verified), error: data.error };
@@ -210,15 +273,17 @@ class BackendApiClient {
     currentAdminPasskey: string;
     newMentorPasskey?: string;
     newAdminPasskey?: string;
-  }): Promise<{ success: boolean; error?: string }> {
+  }): Promise<{ success: boolean; error?: string; message?: string }> {
     try {
+      const headers = await getAuthHeaders();
       const res = await fetch('/api/update-portal-credentials', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify(params),
+        signal: AbortSignal.timeout(8000),
       });
       const data = await res.json().catch(() => ({}));
-      return { success: res.ok && Boolean(data.success), error: data.error };
+      return { success: res.ok && Boolean(data.success), error: data.error, message: data.message };
     } catch {
       return { success: false, error: 'Could not update passkeys.' };
     }

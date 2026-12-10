@@ -97,25 +97,27 @@ export const MyNetworkPage: React.FC = () => {
                     <Users className="w-4 h-4 text-[#C7FF4A]" />
                     <span>Connections</span>
                   </span>
-                  <span className="font-mono font-bold text-[#C7FF4A]">
-                    {myConnections.length + 38}
+                  <span className="font-mono font-bold text-[#C7FF4A] tabular-nums">
+                    {myConnections.length}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between py-2 px-2.5 rounded-xl text-[#A1A1AA] hover:text-white hover:bg-[#141414] cursor-pointer transition-colors">
                   <span className="flex items-center gap-2">
                     <GraduationCap className="w-4 h-4 text-[#71717A]" />
-                    <span>Atria Classmates</span>
+                    <span>Atria Members</span>
                   </span>
-                  <span className="font-mono font-semibold text-white">124</span>
+                  <span className="font-mono font-semibold text-white tabular-nums">{state.profiles.length}</span>
                 </div>
 
                 <div className="flex items-center justify-between py-2 px-2.5 rounded-xl text-[#A1A1AA] hover:text-white hover:bg-[#141414] cursor-pointer transition-colors">
                   <span className="flex items-center gap-2">
                     <Building2 className="w-4 h-4 text-[#71717A]" />
-                    <span>Alumni Chapters</span>
+                    <span>Partner Companies</span>
                   </span>
-                  <span className="font-mono font-semibold text-white">8</span>
+                  <span className="font-mono font-semibold text-white tabular-nums">
+                    {new Set(state.mentorProfiles.map((m) => m.current_company).filter(Boolean)).size}
+                  </span>
                 </div>
               </div>
             </div>

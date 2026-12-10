@@ -210,7 +210,7 @@ export const FeedPage: React.FC = () => {
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(199,255,74,0.12),transparent_70%)]" />
               </div>
               <div className="px-4 pb-4 pt-0 text-center relative">
-                <Link to={user ? `/in/${user.id}` : '/profile'}>
+                <Link to={user ? `/in/${user.id}` : '/login'}>
                   <img
                     src={
                       profile?.avatar_path ||
@@ -220,7 +220,7 @@ export const FeedPage: React.FC = () => {
                     className="w-18 h-18 rounded-2xl object-cover border-2 border-[#C7FF4A]/40 shadow-lg -mt-9 mx-auto bg-[#141414] hover:opacity-90 transition-opacity"
                   />
                 </Link>
-                <Link to={user ? `/in/${user.id}` : '/profile'} className="hover:text-[#C7FF4A] transition-colors block mt-2">
+                <Link to={user ? `/in/${user.id}` : '/login'} className="hover:text-[#C7FF4A] transition-colors block mt-2">
                   <h3 className="text-sm font-bold text-white flex items-center justify-center gap-1">
                     <span>{profile?.full_name || 'Atria Member'}</span>
                     <CheckCircle2 className="w-3.5 h-3.5 text-[#C7FF4A]" />

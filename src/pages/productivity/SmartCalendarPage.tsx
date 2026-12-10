@@ -61,38 +61,34 @@ export const SmartCalendarPage: React.FC = () => {
       }
     });
 
-    // College events
+    // College events (using real starts_at timestamp)
     collegeEvents.forEach((e: any) => {
-      const d = e.date ? e.date.split('T')[0] : selectedDayStr;
+      const iso = e.starts_at || e.date;
+      const d = iso ? iso.split('T')[0] : selectedDayStr;
       items.push({
         id: 'event-' + e.id,
         title: e.title,
         date: d,
-        time: e.time || '10:00 AM',
+        time: e.starts_at
+          ? new Date(e.starts_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          : e.time || '10:00 AM',
         type: 'event',
-        location: e.location || 'Atria Auditorium / Virtual',
+        location: e.location || 'Atria Campus / Virtual',
       });
     });
 
-    // Seed realistic sample mentorship items if empty
-    if (items.length < 3) {
+    // Confirmed Mentorship Sessions
+    sessions.forEach((s: any) => {
+      const d = s.start_at ? s.start_at.split('T')[0] : selectedDayStr;
       items.push({
-        id: 'cal-mock-1',
-        title: 'Mock Interview with Google Alumni',
-        date: new Date().toISOString().split('T')[0],
-        time: '04:00 PM - 05:00 PM',
+        id: 'session-' + s.id,
+        title: `Session: ${s.title}`,
+        date: d,
+        time: s.start_at ? new Date(s.start_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'TBD',
         type: 'mentorship',
-        location: 'Google Meet',
+        location: s.meeting_url || s.meeting_method || '1:1 Room',
       });
-      items.push({
-        id: 'cal-mock-2',
-        title: 'Atria Hackathon Submission Deadline',
-        date: new Date(Date.now() + 86400000 * 2).toISOString().split('T')[0],
-        time: '06:00 PM',
-        type: 'deadline',
-        location: 'Devfolio',
-      });
-    }
+    });
 
     setEventsList(items);
   }, [currentUid]);

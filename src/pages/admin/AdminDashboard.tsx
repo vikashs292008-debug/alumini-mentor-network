@@ -1030,37 +1030,40 @@ export const AdminDashboard: React.FC = () => {
 
               <div className="bg-[#0C0C0C] p-5 rounded-xl border border-[#262626] shadow-xs">
                 <div className="flex items-center justify-between text-xs text-[#A1A1AA] mb-2 font-semibold uppercase tracking-wider">
-                  <span>Migrations Applied</span>
-                  <Activity className="w-4 h-4 text-amber-600" />
+                  <span>Migrations Ready</span>
+                  <Activity className="w-4 h-4 text-[#C7FF4A]" />
                 </div>
-                <p className="text-lg font-extrabold text-white">v20250101_000003</p>
+                <p className="text-lg font-extrabold text-white">2026-12-02</p>
                 <div className="flex items-center gap-1.5 mt-1 text-[11px] text-[#A1A1AA] font-medium">
-                  <span>4 Version-Controlled SQL Files</span>
+                  <span>7 Versioned SQL Migrations</span>
                 </div>
               </div>
             </div>
 
-            {/* Diagnostic Action Bar */}
+            {/* Live Cloud Sync & Integrity Controls */}
             <div className="bg-[#0C0C0C] p-6 rounded-xl border border-[#262626] shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
                 <h3 className="text-base font-bold text-white flex items-center gap-2">
                   <Terminal className="w-4 h-4 text-[#C7FF4A]" />
-                  <span>Automated Database & Security Integrity Suite</span>
+                  <span>Supabase Cloud Sync &amp; Security Check</span>
                 </h3>
                 <p className="text-xs text-[#A1A1AA] mt-1">
-                  Runs real-time schema constraint validation, RLS policy verification, duplicate slot collision tests, and credential hashing checks.
+                  Pull the latest records from Supabase or validate security and slot collision checks.
                 </p>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
-                <a
-                  href="/alumniconnect_complete_schema.sql"
-                  download="alumniconnect_complete_schema.sql"
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-[#262626] bg-[#0C0C0C] hover:bg-[#050505] text-[#D4D4D8] transition-colors shadow-xs"
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={async () => {
+                    await demoStore.syncWithSupabase();
+                    toast.celebrate('Synced latest records from Supabase Cloud!');
+                  }}
+                  leftIcon={<RefreshCw className="w-3.5 h-3.5 text-[#22D3EE]" />}
                 >
-                  <Download className="w-3.5 h-3.5 text-[#A1A1AA]" />
-                  <span>Download SQL Bundle (81.6 KB)</span>
-                </a>
+                  Sync From Supabase
+                </Button>
 
                 <Button
                   size="sm"

@@ -3098,6 +3098,60 @@ class DemoStore {
     return true;
   }
 
+  public deleteEvent(eventId: string): boolean {
+    const prev = this.state.events.length;
+    this.state.events = this.state.events.filter((e) => e.id !== eventId);
+    this.state.eventRegistrations = this.state.eventRegistrations.filter((r) => r.eventId !== eventId);
+    if (this.state.events.length !== prev) {
+      void supabaseService.deleteEvent(eventId);
+      this.persist();
+      return true;
+    }
+    return false;
+  }
+
+  public deletePost(postId: string): boolean {
+    const prev = this.state.posts.length;
+    this.state.posts = this.state.posts.filter((p) => p.id !== postId);
+    if (this.state.posts.length !== prev) {
+      void supabaseService.deletePost(postId);
+      this.persist();
+      return true;
+    }
+    return false;
+  }
+
+  public broadcastTaskToCohort(mentorId: string, mentorName: string, title: string, description: string): number {
+    const activeMenteeIds = Array.from(
+      new Set(
+        this.state.requests
+          .filter((r) => r.mentor_id === mentorId && r.status === 'accepted')
+          .map((r) => r.student_id)
+      )
+    );
+    activeMenteeIds.forEach((studentId) => {
+      this.addTask({
+        user_id: studentId,
+        title: title.trim(),
+        description: description.trim() || `Cohort assignment from Mentor ${mentorName}`,
+        priority: 'high',
+        status: 'todo',
+        category: 'Mentorship',
+        tags: ['Mentor-Cohort'],
+        subtasks: [],
+        assigned_by_mentor_id: mentorId,
+        mentor_name: mentorName,
+      });
+      this.addNotification({
+        recipient_id: studentId,
+        type: 'system',
+        title: 'New Cohort Task Assigned',
+        body: `${mentorName} assigned "${title.trim()}" to your workspace.`,
+      });
+    });
+    return activeMenteeIds.length;
+  }
+
   // --- Community Posts ---
   public addPost(
     authorId: string,

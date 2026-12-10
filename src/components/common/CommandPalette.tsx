@@ -82,31 +82,49 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
 
   const allPages = [
     { label: 'My Workspace Dashboard', path: dashboardPath, icon: LayoutDashboard, roles: ['student', 'mentor', 'admin'] },
-    { label: 'Community Network Feed', path: '/feed', icon: TrendingUp, roles: ['student', 'mentor', 'admin'] },
-    { label: 'Campus & Virtual Events', path: '/events', icon: Calendar, roles: ['student', 'mentor', 'admin'] },
+    { label: 'Community Feed & Campus Board', path: '/feed', icon: TrendingUp, roles: ['student', 'mentor', 'admin'] },
+    { label: 'Campus & Mentor Programs', path: '/events', icon: Calendar, roles: ['student', 'mentor', 'admin'] },
     { label: 'Campus Placement Drives', path: '/drives', icon: Briefcase, roles: ['student', 'mentor', 'admin'] },
     { label: 'Verified Alumni Mentors', path: '/mentors', icon: Users, roles: ['student', 'mentor', 'admin'] },
+    { label: 'Jobs & Pipeline CRM', path: '/opportunities', icon: Briefcase, roles: ['student', 'admin'] },
     { label: 'Platform Analytics', path: '/analytics', icon: ShieldCheck, roles: ['mentor', 'admin'] },
-    { label: '1:1 Video Consultation & Whiteboard', path: '/consultation-room', icon: Video, roles: ['student', 'mentor'] },
+    { label: '1:1 Video Consultation & AI Scribe', path: '/consultation-room', icon: Video, roles: ['student', 'mentor'] },
     { label: 'Alumni Referral Desk & Tracker', path: '/referrals', icon: Award, roles: ['student', 'mentor'] },
     { label: 'Community Discussion Rooms', path: '/rooms', icon: Users, roles: ['student', 'mentor'] },
     { label: 'Anonymous Career Doubt Box', path: '/doubts', icon: ShieldCheck, roles: ['student', 'mentor'] },
-    { label: 'Reverse Mentorship & Skill Exchange', path: '/skill-exchange', icon: Users, roles: ['student', 'mentor'] },
-    { label: 'Jobs & Internships', path: '/jobs', icon: Briefcase, roles: ['student', 'admin'] },
-    { label: '3D Global Alumni Globe', path: '/universe', icon: TrendingUp, roles: ['student'] },
-    { label: 'Connection Galaxy Graph', path: '/galaxy', icon: Users, roles: ['student'] },
-    { label: 'Digital Career Passport (QR ID)', path: '/passport', icon: ShieldCheck, roles: ['student'] },
-    { label: 'Alumni Startups & Co-Founders', path: '/startups', icon: Rocket, roles: ['student'] },
-    { label: 'Alumni Success Stories', path: '/stories', icon: Award, roles: ['student'] },
     { label: 'Campus Study Squads', path: '/squads', icon: Users, roles: ['student'] },
-    { label: 'Personalized AI Onboarding', path: '/onboarding', icon: Target, roles: ['student'] },
-    { label: 'Student Project Showcase', path: '/projects', icon: Rocket, roles: ['student'] },
-    { label: 'AI Mock Interview Simulator', path: '/interview-prep', icon: Code, roles: ['student'] },
-    { label: 'Resume ATS Matcher & Clinic', path: '/resume-review', icon: FileText, roles: ['student'] },
-    { label: 'Daily Habit Heatmap & Sync', path: '/habits', icon: Flame, roles: ['student'] },
-    { label: 'AI Career Roadmap Generator', path: '/roadmap', icon: Target, roles: ['student'] },
-    { label: 'Focus Mode & Pomodoro Timer', path: '/focus', icon: Timer, roles: ['student'] },
+    { label: 'Tasks Kanban Board', path: '/tasks', icon: Rocket, roles: ['student'] },
+    { label: 'Focus Mode & Pomodoro Sprint', path: '/focus', icon: Timer, roles: ['student'] },
+    { label: 'AI Daily Planner & Schedule', path: '/planner', icon: Target, roles: ['student'] },
+    { label: 'Knowledge Vault & Notes', path: '/vault', icon: FileText, roles: ['student'] },
+    { label: 'AI Mock Interview Arena', path: '/interview-prep', icon: Code, roles: ['student'] },
+    { label: 'Resume ATS Clinic', path: '/resume-review', icon: FileText, roles: ['student'] },
+    { label: 'AI Career Roadmap (GPS)', path: '/roadmap', icon: Target, roles: ['student'] },
   ];
+
+  const instantActions = [
+    {
+      label: 'Ask Gemini AI Copilot (Ctrl+J)',
+      badge: 'AI',
+      action: () => {
+        onClose();
+        window.dispatchEvent(new CustomEvent('alumniconnect:open-copilot'));
+      },
+      roles: ['student', 'mentor', 'admin'],
+    },
+    {
+      label: 'Open Focus Sprint Timer',
+      badge: '25m',
+      action: () => handleSelect('/focus'),
+      roles: ['student'],
+    },
+    {
+      label: 'Add Task to Kanban Board',
+      badge: 'New',
+      action: () => handleSelect('/tasks'),
+      roles: ['student'],
+    },
+  ].filter((a) => a.roles.includes(role) && (q === '' || a.label.toLowerCase().includes(q)));
 
   const pages = allPages
     .filter((p) => p.roles.includes(role))
@@ -138,6 +156,26 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
         </div>
 
         <div className="max-h-96 overflow-y-auto p-2 space-y-3 divide-y divide-[#1C1C1C] text-xs">
+          {instantActions.length > 0 && (
+            <div className="space-y-1">
+              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#C7FF4A] px-3 py-1 block">
+                Instant Actions
+              </span>
+              {instantActions.map((act) => (
+                <button
+                  key={act.label}
+                  onClick={act.action}
+                  className="w-full flex items-center justify-between px-3 py-2 rounded-xl hover:bg-[#141414] text-white hover:text-[#C7FF4A] transition-colors text-left cursor-pointer"
+                >
+                  <span className="font-semibold">{act.label}</span>
+                  <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#C7FF4A]/15 text-[#C7FF4A] border border-[#C7FF4A]/30">
+                    {act.badge}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+
           {pages.length > 0 && (
             <div className="space-y-1">
               <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#71717A] px-3 py-1 block">

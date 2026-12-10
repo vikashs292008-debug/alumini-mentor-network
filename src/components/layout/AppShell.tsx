@@ -114,6 +114,11 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const [isCommandOpen, setIsCommandOpen] = useState(false);
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [, setStoreTick] = useState(0);
+
+  useEffect(() => {
+    return demoStore.subscribe(() => setStoreTick((t) => t + 1));
+  }, []);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -174,7 +179,6 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             { label: 'Mentors & Directory', path: '/mentors', icon: GraduationCap },
             { label: 'Campus Network', path: '/network', icon: Users, badge: pendingInvites > 0 ? pendingInvites : undefined },
             ...(user ? [{ label: 'Messages', path: messagesPath, icon: MessageSquare }] : []),
-            { label: 'Partner Companies', path: '/companies', icon: Building2 },
           ],
         },
         {
@@ -212,7 +216,6 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             { label: 'Placement Drives', path: '/drives', icon: Building2 },
             { label: 'Events & Programs', path: '/events', icon: Calendar },
             { label: 'Impact Analytics', path: '/analytics', icon: BarChart3 },
-            { label: 'Companies', path: '/companies', icon: Building2 },
           ],
         },
         {
@@ -229,44 +232,34 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     const workspaceItems: NavItem[] = [
       ...(user ? [{ label: 'Dashboard', path: dashboardPath, icon: LayoutDashboard }] : []),
       { label: 'Community Feed', path: '/feed', icon: Newspaper },
-      { label: 'Daily Planner', path: '/planner', icon: Brain },
       { label: 'Tasks Kanban', path: '/tasks', icon: CheckSquare, badge: openTasksCount > 0 ? openTasksCount : undefined },
-      { label: 'Focus Mode', path: '/focus', icon: Timer },
+      { label: 'Focus Sprint', path: '/focus', icon: Timer },
+      { label: 'AI Daily Planner', path: '/planner', icon: Brain },
       { label: 'Smart Calendar', path: '/calendar', icon: Calendar },
       { label: 'Knowledge Vault', path: '/vault', icon: BookOpen },
     ];
 
     const studentCareerItems: NavItem[] = [
-      { label: 'AI Career GPS', path: '/roadmap', icon: Compass },
-      { label: 'Resume ATS', path: '/resume-review', icon: FileText },
+      { label: 'Jobs & Pipeline CRM', path: '/opportunities', icon: Briefcase },
+      { label: 'Placement Drives', path: '/drives', icon: Building2 },
+      { label: 'Referrals Desk', path: '/referrals', icon: Award },
+      { label: 'Resume ATS Clinic', path: '/resume-review', icon: FileText },
       { label: 'Mock Interviews', path: '/interview-prep', icon: Code },
+      { label: 'AI Career GPS', path: '/roadmap', icon: Compass },
       { label: '1:1 Video Room', path: '/consultation-room', icon: Video },
-      { label: 'Goals & OKRs', path: '/goals', icon: Target },
-      { label: 'Habit Heatmap', path: '/habits', icon: Flame },
-      { label: 'Onboarding Wizard', path: '/onboarding', icon: Sparkles },
     ];
 
     const networkItems: NavItem[] = [
       { label: 'Alumni Directory', path: '/mentors', icon: GraduationCap },
-      { label: 'My Network', path: '/network', icon: Users, badge: pendingInvites > 0 ? pendingInvites : undefined },
+      { label: 'Campus Network', path: '/network', icon: Users, badge: pendingInvites > 0 ? pendingInvites : undefined },
       ...(user ? [{ label: 'Messages', path: messagesPath, icon: MessageSquare }] : []),
-      { label: '3D Alumni Globe', path: '/universe', icon: Globe },
-      { label: 'Connection Galaxy', path: '/galaxy', icon: Sparkles },
-      { label: 'Jobs & Internships', path: '/jobs', icon: Briefcase },
-      { label: 'Placement Drives', path: '/drives', icon: Building2 },
-      { label: 'Referrals Desk', path: '/referrals', icon: Award },
       { label: 'Study Squads', path: '/squads', icon: Users },
-      { label: 'Startups & Co-Founders', path: '/startups', icon: Rocket },
-      { label: 'Project Showcase', path: '/projects', icon: Code },
       { label: 'Discussion Rooms', path: '/rooms', icon: MessagesSquare },
       { label: 'Anonymous Doubts', path: '/doubts', icon: ShieldQuestion },
-      { label: 'Reverse Mentorship', path: '/skill-exchange', icon: ArrowLeftRight },
-      { label: 'Alumni Stories', path: '/stories', icon: Award },
-      { label: 'Companies', path: '/companies', icon: Building2 },
+      { label: 'Events & Programs', path: '/events', icon: Calendar },
     ];
 
     const personalItems: NavItem[] = [
-      { label: 'Career Passport', path: '/passport', icon: QrCode },
       ...(user ? [{ label: 'My Profile', path: profilePath, icon: User }] : []),
       { label: 'Notifications', path: '/notifications', icon: Bell, badge: unreadNotifications.length > 0 ? unreadNotifications.length : undefined },
       { label: 'Settings', path: '/settings', icon: Settings },
@@ -274,9 +267,9 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
     return [
       { title: 'Workspace', items: workspaceItems },
-      { title: 'Career & AI', items: studentCareerItems },
-      { title: 'Network', items: networkItems },
-      { title: 'Personal', items: personalItems },
+      { title: 'Career & Prep', items: studentCareerItems },
+      { title: 'Campus & Network', items: networkItems },
+      { title: 'Account', items: personalItems },
     ];
   }, [user, role, dashboardPath, messagesPath, profilePath, openTasksCount, pendingInvites, unreadNotifications.length]);
 

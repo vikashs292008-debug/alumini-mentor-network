@@ -72,11 +72,11 @@ export const LandingPage: React.FC = () => {
           </Link>
 
           <nav className="hidden md:flex items-center gap-6 text-xs font-medium text-[#A1A1AA]">
-            <Link to="/universe" className="hover:text-cyan-300 transition-colors">3D Globe</Link>
-            <Link to="/galaxy" className="hover:text-cyan-300 transition-colors">Connection Galaxy</Link>
+            <Link to="/feed" className="hover:text-cyan-300 transition-colors">Campus Feed</Link>
             <Link to="/mentors" className="hover:text-cyan-300 transition-colors">Mentors</Link>
-            <Link to="/startups" className="hover:text-cyan-300 transition-colors">Startups</Link>
-            <Link to="/passport" className="hover:text-cyan-300 transition-colors">Career Passport</Link>
+            <Link to="/opportunities" className="hover:text-cyan-300 transition-colors">Opportunities</Link>
+            <Link to="/drives" className="hover:text-cyan-300 transition-colors">Placement Drives</Link>
+            <Link to="/doubts" className="hover:text-cyan-300 transition-colors">Doubt Box</Link>
           </nav>
 
           <div className="flex items-center gap-2.5">
@@ -104,7 +104,7 @@ export const LandingPage: React.FC = () => {
                 >
                   Sign In
                 </Link>
-                <Link to="/onboarding">
+                <Link to="/signup">
                   <MagneticButton className="py-2 px-4 text-xs">
                     <span>Get Started</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -142,22 +142,22 @@ export const LandingPage: React.FC = () => {
             <TextReveal delay={0.16}>
               <p className="text-sm sm:text-base text-[#A1A1AA] max-w-xl leading-relaxed">
                 Built by <strong className="text-white">TECH VORTEX</strong> for{' '}
-                <strong className="text-white">Atria Institute of Technology</strong>. Pair with alumni in 3D across the globe, run AI resume ATS scans, practice mock interviews, and verify your QR Career Passport.
+                <strong className="text-white">Atria Institute of Technology</strong>. Connect directly with Alumni Mentors, join live programs, run AI resume ATS scans, practice mock interviews, and manage your placement pipeline.
               </p>
             </TextReveal>
 
             <TextReveal delay={0.24}>
               <div className="flex flex-wrap items-center gap-3">
-                <Link to="/onboarding">
+                <Link to={user ? dashboardHref : '/signup'}>
                   <MagneticButton className="px-6 py-3">
-                    <span>Start Personalized Onboarding</span>
+                    <span>{user ? 'Open Workspace' : 'Create Free Account'}</span>
                     <ArrowRight className="w-4 h-4" />
                   </MagneticButton>
                 </Link>
-                <Link to="/universe">
+                <Link to="/mentors">
                   <MagneticButton variant="ghost" className="px-5 py-3">
-                    <Globe className="w-4 h-4 text-cyan-400" />
-                    <span>Explore 3D Alumni Globe</span>
+                    <Users className="w-4 h-4 text-cyan-400" />
+                    <span>Browse Alumni Mentors</span>
                   </MagneticButton>
                 </Link>
               </div>
@@ -257,21 +257,21 @@ export const LandingPage: React.FC = () => {
           </BentoCard>
 
           <BentoCard>
-            <QrCode className="w-6 h-6 text-violet-400 mb-3" />
-            <h3 className="text-base font-bold text-white mb-1">QR Career Passport</h3>
+            <Award className="w-6 h-6 text-violet-400 mb-3" />
+            <h3 className="text-base font-bold text-white mb-1">Job Radar &amp; Alumni Referrals</h3>
             <p className="text-xs text-[#A1A1AA] leading-relaxed mb-3">
-              Holographic digital alumni/student ID card with QR verification, verified skills, and milestones.
+              Track internship &amp; full-time pipelines in Kanban and request verified alumni referrals.
             </p>
-            <Link to="/passport" className="text-xs font-mono text-violet-300 hover:underline">
-              Open Passport →
+            <Link to="/opportunities" className="text-xs font-mono text-violet-300 hover:underline">
+              Open Job Radar →
             </Link>
           </BentoCard>
 
           <BentoCard>
             <Video className="w-6 h-6 text-blue-400 mb-3" />
-            <h3 className="text-base font-bold text-white mb-1">1:1 Video &amp; Consent AI Summaries</h3>
+            <h3 className="text-base font-bold text-white mb-1">1:1 Video &amp; Mentor Programs</h3>
             <p className="text-xs text-[#A1A1AA] leading-relaxed mb-3">
-              Built-in architecture whiteboard plus AI meeting summaries gated by explicit Mentor &amp; Student consent.
+              Join Mentor workshops, book 1-on-1 coaching sessions, and use consented AI call summaries.
             </p>
             <Link to="/consultation-room" className="text-xs font-mono text-blue-300 hover:underline">
               Enter Room →
@@ -280,20 +280,20 @@ export const LandingPage: React.FC = () => {
 
           <BentoCard>
             <Rocket className="w-6 h-6 text-[#C7FF4A] mb-3" />
-            <h3 className="text-base font-bold text-white mb-1">Startup Co-Founder Matching</h3>
+            <h3 className="text-base font-bold text-white mb-1">Campus Study Squads &amp; Drives</h3>
             <p className="text-xs text-[#A1A1AA] leading-relaxed mb-3">
-              Pitch campus ventures, recruit technical co-founders, and partner with Atria angel alumni.
+              Team up for DSA/hackathon prep and track upcoming campus placement drives in one board.
             </p>
-            <Link to="/startups" className="text-xs font-mono text-[#C7FF4A] hover:underline">
-              Browse Startups →
+            <Link to="/squads" className="text-xs font-mono text-[#C7FF4A] hover:underline">
+              Join a Squad →
             </Link>
           </BentoCard>
 
           <BentoCard>
             <Users className="w-6 h-6 text-cyan-400 mb-3" />
-            <h3 className="text-base font-bold text-white mb-1">Reverse Mentorship &amp; Doubt Box</h3>
+            <h3 className="text-base font-bold text-white mb-1">Campus Board &amp; Doubt Box</h3>
             <p className="text-xs text-[#A1A1AA] leading-relaxed mb-3">
-              Swap AI skills with senior alumni, discuss in live rooms, or ask anonymous career doubts safely.
+              Connect with Mentors, Teachers, and Friends or ask anonymous career questions safely.
             </p>
             <Link to="/doubts" className="text-xs font-mono text-cyan-300 hover:underline">
               Ask Anonymously →

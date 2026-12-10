@@ -36,6 +36,10 @@ import {
   MessageSquare,
   UserPlus,
   Search,
+  Play,
+  Pause,
+  RotateCcw,
+  Plus,
 } from 'lucide-react';
 import { Button } from '../../components/common/Button';
 import { Badge } from '../../components/common/Badge';
@@ -58,6 +62,15 @@ export const StudentDashboard: React.FC = () => {
   const [boardFilter, setBoardFilter] = useState<'all' | 'mentor' | 'admin' | 'student'>('all');
   const [boardSearch, setBoardSearch] = useState('');
   const [, setStoreTick] = useState(0);
+
+  // Quick-Add Task State (Zero Context Switch)
+  const [quickTaskTitle, setQuickTaskTitle] = useState('');
+  const [quickTaskPriority, setQuickTaskPriority] = useState<'high' | 'medium' | 'low'>('high');
+
+  // Inline Deep-Work Pomodoro Sprint Timer State
+  const [sprintDurationMins, setSprintDurationMins] = useState<number>(25);
+  const [sprintSecondsLeft, setSprintSecondsLeft] = useState<number>(25 * 60);
+  const [sprintRunning, setSprintRunning] = useState<boolean>(false);
 
   // Feedback modal state
   const [feedbackSession, setFeedbackSession] = useState<{ id: string; mentorName: string } | null>(null);
@@ -105,6 +118,60 @@ export const StudentDashboard: React.FC = () => {
     refreshProductivity();
     return demoStore.subscribe(refreshProductivity);
   }, [refreshProductivity]);
+
+  useEffect(() => {
+    if (!sprintRunning) return;
+    const timer = window.setInterval(() => {
+      setSprintSecondsLeft((prev) => {
+        if (prev <= 1) {
+          setSprintRunning(false);
+          if (currentUid) {
+            demoStore.logFocusSession({
+              user_id: currentUid,
+              duration_minutes: sprintDurationMins,
+              session_type: 'pomodoro',
+            });
+            toast.celebrate(`Completed ${sprintDurationMins}m Focus Sprint! +XP earned.`);
+          }
+          return sprintDurationMins * 60;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [sprintRunning, sprintDurationMins, currentUid, toast]);
+
+  const handleQuickAddTask = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!currentUid || !quickTaskTitle.trim()) return;
+    demoStore.addTask({
+      user_id: currentUid,
+      title: quickTaskTitle.trim(),
+      description: 'Quick-captured from Student Command Center',
+      priority: quickTaskPriority,
+      status: 'todo',
+      category: 'Placement',
+      tags: ['Quick-Task'],
+      subtasks: [],
+    });
+    toast.celebrate('Task added! +25 XP');
+    setQuickTaskTitle('');
+    refreshProductivity();
+  };
+
+  const handleCompleteSprintNow = () => {
+    if (!currentUid) return;
+    const elapsedMins = Math.max(5, Math.round((sprintDurationMins * 60 - sprintSecondsLeft) / 60) || sprintDurationMins);
+    setSprintRunning(false);
+    setSprintSecondsLeft(sprintDurationMins * 60);
+    demoStore.logFocusSession({
+      user_id: currentUid,
+      duration_minutes: elapsedMins,
+      session_type: 'pomodoro',
+    });
+    toast.celebrate(`Logged ${elapsedMins}m focus session! +${Math.round(elapsedMins * 1.5)} XP`);
+    refreshProductivity();
+  };
 
   const handleToggleTaskStatus = (taskId: string, currentStatus: string) => {
     const nextStatus = currentStatus === 'completed' ? 'todo' : 'completed';
@@ -222,19 +289,19 @@ export const StudentDashboard: React.FC = () => {
                 className="px-3 py-1.5 rounded-xl bg-[#C7FF4A] hover:bg-[#b8f53a] text-[#050505] text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>Ask Gemini 3 Copilot</span>
+                <span>Ask Gemini AI</span>
               </button>
               <Link
-                to="/onboarding"
+                to="/mentors"
                 className="px-3 py-1.5 rounded-xl bg-[#141414] hover:bg-[#1C1C1C] border border-[#262626] text-xs font-semibold text-[#22D3EE] transition-colors"
               >
-                AI Match Wizard
+                Book Mentor
               </Link>
               <Link
-                to="/passport"
+                to="/opportunities"
                 className="px-3 py-1.5 rounded-xl bg-[#141414] hover:bg-[#1C1C1C] border border-[#262626] text-xs font-semibold text-white transition-colors"
               >
-                Career Passport
+                Job &amp; Referral Radar
               </Link>
             </div>
           </div>
@@ -518,178 +585,285 @@ export const StudentDashboard: React.FC = () => {
                 </div>
               </div>
 
-              {/* 8-App Navigation Bento Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
+              {/* Streamlined High-Impact Workspace Tools */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <Link
                   to="/tasks"
-                  className="p-3 rounded-xl border border-[#262626] hover:border-[#C7FF4A] bg-[#141414] hover:bg-[#1a1a1a] transition-all flex flex-col items-center text-center group"
+                  className="p-3 rounded-xl border border-[#262626] hover:border-[#C7FF4A] bg-[#141414] hover:bg-[#1a1a1a] transition-all flex items-center gap-3 group"
                 >
-                  <div className="w-10 h-10 rounded-xl bg-[#0C0C0C] border border-[#262626] text-[#C7FF4A] flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
+                  <div className="w-10 h-10 rounded-xl bg-[#0C0C0C] border border-[#262626] text-[#C7FF4A] flex items-center justify-center shrink-0">
                     <CheckSquare className="w-5 h-5" />
                   </div>
-                  <span className="text-xs font-bold text-white group-hover:text-[#C7FF4A]">Tasks</span>
-                  <span className="text-[10px] text-[#A1A1AA] font-mono">{tasks.filter((t) => t.status !== 'completed').length} open</span>
-                </Link>
-
-                <Link
-                  to="/focus"
-                  className="p-3 rounded-xl border border-[#262626] hover:border-[#C7FF4A] bg-[#141414] hover:bg-[#1a1a1a] transition-all flex flex-col items-center text-center group"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-[#0C0C0C] border border-[#262626] text-rose-400 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
-                    <Timer className="w-5 h-5" />
+                  <div>
+                    <span className="text-xs font-bold text-white group-hover:text-[#C7FF4A] block">Tasks Kanban</span>
+                    <span className="text-[10px] text-[#A1A1AA] font-mono">{tasks.filter((t) => t.status !== 'completed').length} open</span>
                   </div>
-                  <span className="text-xs font-bold text-white group-hover:text-rose-400">Focus Mode</span>
-                  <span className="text-[10px] text-[#A1A1AA] font-mono">Pomodoro</span>
-                </Link>
-
-                <Link
-                  to="/goals"
-                  className="p-3 rounded-xl border border-[#262626] hover:border-[#C7FF4A] bg-[#141414] hover:bg-[#1a1a1a] transition-all flex flex-col items-center text-center group"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-[#0C0C0C] border border-[#262626] text-[#C7FF4A] flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
-                    <Target className="w-5 h-5" />
-                  </div>
-                  <span className="text-xs font-bold text-white group-hover:text-[#C7FF4A]">Goals</span>
-                  <span className="text-[10px] text-[#A1A1AA] font-mono">{goals.length} tracked</span>
-                </Link>
-
-                <Link
-                  to="/habits"
-                  className="p-3 rounded-xl border border-[#262626] hover:border-[#C7FF4A] bg-[#141414] hover:bg-[#1a1a1a] transition-all flex flex-col items-center text-center group"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-[#0C0C0C] border border-[#262626] text-amber-400 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
-                    <Flame className="w-5 h-5" />
-                  </div>
-                  <span className="text-xs font-bold text-white group-hover:text-amber-400">Habits</span>
-                  <span className="text-[10px] text-[#A1A1AA] font-mono">Heatmap</span>
-                </Link>
-
-                <Link
-                  to="/planner"
-                  className="p-3 rounded-xl border border-[#262626] hover:border-[#C7FF4A] bg-[#141414] hover:bg-[#1a1a1a] transition-all flex flex-col items-center text-center group"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-[#0C0C0C] border border-[#262626] text-purple-400 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
-                    <Brain className="w-5 h-5" />
-                  </div>
-                  <span className="text-xs font-bold text-white group-hover:text-purple-400">Daily Plan</span>
-                  <span className="text-[10px] text-[#A1A1AA] font-mono">AI Powered</span>
                 </Link>
 
                 <Link
                   to="/roadmap"
-                  className="p-3 rounded-xl border border-[#262626] hover:border-[#C7FF4A] bg-[#141414] hover:bg-[#1a1a1a] transition-all flex flex-col items-center text-center group"
+                  className="p-3 rounded-xl border border-[#262626] hover:border-[#22D3EE] bg-[#141414] hover:bg-[#1a1a1a] transition-all flex items-center gap-3 group"
                 >
-                  <div className="w-10 h-10 rounded-xl bg-[#0C0C0C] border border-[#262626] text-cyan-400 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
+                  <div className="w-10 h-10 rounded-xl bg-[#0C0C0C] border border-[#262626] text-cyan-400 flex items-center justify-center shrink-0">
                     <Compass className="w-5 h-5" />
                   </div>
-                  <span className="text-xs font-bold text-white group-hover:text-cyan-400">Roadmap</span>
-                  <span className="text-[10px] text-[#A1A1AA] font-mono">Skill Tree</span>
+                  <div>
+                    <span className="text-xs font-bold text-white group-hover:text-cyan-400 block">AI Career GPS</span>
+                    <span className="text-[10px] text-[#A1A1AA] font-mono">Skill Roadmap</span>
+                  </div>
                 </Link>
 
                 <Link
                   to="/vault"
-                  className="p-3 rounded-xl border border-[#262626] hover:border-[#C7FF4A] bg-[#141414] hover:bg-[#1a1a1a] transition-all flex flex-col items-center text-center group"
+                  className="p-3 rounded-xl border border-[#262626] hover:border-[#C7FF4A] bg-[#141414] hover:bg-[#1a1a1a] transition-all flex items-center gap-3 group"
                 >
-                  <div className="w-10 h-10 rounded-xl bg-[#0C0C0C] border border-[#262626] text-amber-400 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
+                  <div className="w-10 h-10 rounded-xl bg-[#0C0C0C] border border-[#262626] text-amber-400 flex items-center justify-center shrink-0">
                     <BookOpen className="w-5 h-5" />
                   </div>
-                  <span className="text-xs font-bold text-white group-hover:text-amber-400">Vault</span>
-                  <span className="text-[10px] text-[#A1A1AA] font-mono">Notes &amp; Docs</span>
+                  <div>
+                    <span className="text-xs font-bold text-white group-hover:text-amber-400 block">Knowledge Vault</span>
+                    <span className="text-[10px] text-[#A1A1AA] font-mono">Study Notes</span>
+                  </div>
                 </Link>
 
                 <Link
-                  to="/calendar"
-                  className="p-3 rounded-xl border border-[#262626] hover:border-[#C7FF4A] bg-[#141414] hover:bg-[#1a1a1a] transition-all flex flex-col items-center text-center group"
+                  to="/squads"
+                  className="p-3 rounded-xl border border-[#262626] hover:border-[#8B5CF6] bg-[#141414] hover:bg-[#1a1a1a] transition-all flex items-center gap-3 group"
                 >
-                  <div className="w-10 h-10 rounded-xl bg-[#0C0C0C] border border-[#262626] text-teal-400 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
-                    <Calendar className="w-5 h-5" />
+                  <div className="w-10 h-10 rounded-xl bg-[#0C0C0C] border border-[#262626] text-[#C4B5FD] flex items-center justify-center shrink-0">
+                    <Users className="w-5 h-5" />
                   </div>
-                  <span className="text-xs font-bold text-white group-hover:text-teal-400">Calendar</span>
-                  <span className="text-[10px] text-[#A1A1AA] font-mono">Events &amp; Due</span>
+                  <div>
+                    <span className="text-xs font-bold text-white group-hover:text-[#C4B5FD] block">Study Squads</span>
+                    <span className="text-[10px] text-[#A1A1AA] font-mono">Peer Cohorts</span>
+                  </div>
                 </Link>
               </div>
 
-              {/* Priority Tasks & Goals Split Widget */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                {/* Today's Tasks */}
-                <div className="p-4 rounded-xl border border-[#262626] bg-[#141414]">
-                  <div className="flex items-center justify-between mb-3">
+              {/* Priority Tasks (with Inline Quick Capture) + Live Deep-Work Sprint Timer */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 pt-2">
+                {/* Inline Quick-Capture Tasks */}
+                <div className="lg:col-span-7 p-4 rounded-xl border border-[#262626] bg-[#141414] space-y-3">
+                  <div className="flex items-center justify-between">
                     <h4 className="text-xs font-bold text-white flex items-center gap-1.5 uppercase tracking-wider font-mono">
                       <CheckSquare className="w-4 h-4 text-[#C7FF4A]" />
                       Priority Action Items
                     </h4>
                     <Link to="/tasks" className="text-[11px] font-semibold text-[#C7FF4A] hover:underline font-mono">
-                      Kanban Board →
+                      Full Kanban →
                     </Link>
                   </div>
-                  <div className="space-y-2">
-                    {tasks.slice(0, 3).map((t) => (
-                      <div
-                        key={t.id}
-                        onClick={() => handleToggleTaskStatus(t.id, t.status)}
-                        className={`p-2.5 rounded-lg border text-xs flex items-center justify-between cursor-pointer transition-all ${
-                          t.status === 'completed'
-                            ? 'bg-[#0C0C0C]/50 border-[#262626] text-[#71717A] line-through'
-                            : 'bg-[#0C0C0C] border-[#262626] hover:border-[#C7FF4A]/50 text-white shadow-xs'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2">
-                          <div
-                            className={`w-4 h-4 rounded flex items-center justify-center ${
-                              t.status === 'completed'
-                                ? 'bg-[#C7FF4A] text-[#050505]'
-                                : 'border border-[#262626]'
-                            }`}
-                          >
-                            {t.status === 'completed' && <Check className="w-3 h-3 stroke-[3]" />}
+
+                  {/* Quick-Add Form */}
+                  <form onSubmit={handleQuickAddTask} className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                    <input
+                      type="text"
+                      value={quickTaskTitle}
+                      onChange={(e) => setQuickTaskTitle(e.target.value)}
+                      placeholder="Quick add task (e.g. Solve 3 DP problems)..."
+                      className="flex-1 min-w-0 px-3 py-1.5 text-xs rounded-lg bg-[#0C0C0C] border border-[#262626] text-white placeholder-[#71717A] focus:outline-none focus:border-[#C7FF4A]"
+                    />
+                    <select
+                      value={quickTaskPriority}
+                      onChange={(e) => setQuickTaskPriority(e.target.value as any)}
+                      className="px-2 py-1.5 text-[11px] font-mono rounded-lg bg-[#0C0C0C] border border-[#262626] text-[#D4D4D8] focus:outline-none"
+                    >
+                      <option value="high">High</option>
+                      <option value="medium">Med</option>
+                      <option value="low">Low</option>
+                    </select>
+                    <button
+                      type="submit"
+                      disabled={!quickTaskTitle.trim()}
+                      className="px-3 py-1.5 rounded-lg bg-[#C7FF4A] hover:bg-[#b8f53a] disabled:opacity-40 text-[#050505] text-xs font-bold flex items-center gap-1 cursor-pointer shrink-0"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add</span>
+                    </button>
+                  </form>
+
+                  <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                    {tasks.length === 0 ? (
+                      <p className="text-xs text-[#71717A] py-4 text-center">
+                        No action items yet. Type one above to earn +25 XP!
+                      </p>
+                    ) : (
+                      tasks.slice(0, 5).map((t) => (
+                        <div
+                          key={t.id}
+                          onClick={() => handleToggleTaskStatus(t.id, t.status)}
+                          className={`p-2.5 rounded-lg border text-xs flex items-center justify-between cursor-pointer transition-all ${
+                            t.status === 'completed'
+                              ? 'bg-[#0C0C0C]/50 border-[#262626] text-[#71717A] line-through'
+                              : 'bg-[#0C0C0C] border-[#262626] hover:border-[#C7FF4A]/50 text-white shadow-xs'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <div
+                              className={`w-4 h-4 rounded flex items-center justify-center shrink-0 ${
+                                t.status === 'completed'
+                                  ? 'bg-[#C7FF4A] text-[#050505]'
+                                  : 'border border-[#262626]'
+                              }`}
+                            >
+                              {t.status === 'completed' && <Check className="w-3 h-3 stroke-[3]" />}
+                            </div>
+                            <div className="flex items-center gap-2 flex-wrap min-w-0">
+                              <span className="font-medium truncate">{t.title}</span>
+                              {t.mentor_name && (
+                                <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#8B5CF6]/15 border border-[#8B5CF6]/40 text-[#C4B5FD] font-mono">
+                                  From Mentor: {t.mentor_name}
+                                </span>
+                              )}
+                            </div>
                           </div>
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-medium">{t.title}</span>
-                            {t.mentor_name && (
-                              <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#8B5CF6]/15 border border-[#8B5CF6]/40 text-[#C4B5FD] font-mono">
-                                From Mentor: {t.mentor_name}
-                              </span>
-                            )}
-                          </div>
+                          <span className="text-[10px] px-2 py-0.5 rounded bg-[#141414] border border-[#262626] text-[#A1A1AA] font-mono uppercase shrink-0 ml-2">
+                            {t.priority}
+                          </span>
                         </div>
-                        <span className="text-[10px] px-2 py-0.5 rounded bg-[#141414] border border-[#262626] text-[#A1A1AA] font-mono uppercase">
-                          {t.priority}
-                        </span>
-                      </div>
-                    ))}
+                      ))
+                    )}
                   </div>
                 </div>
 
-                {/* Active Career Goals */}
-                <div className="p-4 rounded-xl border border-[#262626] bg-[#141414]">
-                  <div className="flex items-center justify-between mb-3">
+                {/* Live Inline Pomodoro Deep-Work Timer */}
+                <div className="lg:col-span-5 p-4 rounded-xl border border-[#8B5CF6]/30 bg-gradient-to-br from-[#141414] to-[#0C0C0C] flex flex-col justify-between space-y-3">
+                  <div className="flex items-center justify-between">
                     <h4 className="text-xs font-bold text-white flex items-center gap-1.5 uppercase tracking-wider font-mono">
-                      <Target className="w-4 h-4 text-[#C7FF4A]" />
-                      Active Career Milestones
+                      <Timer className="w-4 h-4 text-[#22D3EE]" />
+                      Deep-Work Sprint Timer
                     </h4>
-                    <Link to="/goals" className="text-[11px] font-semibold text-[#C7FF4A] hover:underline font-mono">
-                      All Goals →
-                    </Link>
+                    <span className="text-[10px] font-mono text-[#A1A1AA]">
+                      {focusSessions.length} sprints logged
+                    </span>
                   </div>
-                  <div className="space-y-2.5">
-                    {goals.slice(0, 2).map((g) => (
-                      <div key={g.id} className="p-2.5 rounded-lg border border-[#262626] bg-[#0C0C0C] shadow-xs">
-                        <div className="flex items-center justify-between text-xs mb-1 font-mono">
-                          <span className="font-bold text-white">{g.title}</span>
-                          <span className="font-semibold text-[#C7FF4A]">{g.progress}%</span>
-                        </div>
-                        <div className="w-full bg-[#262626] h-2 rounded-full overflow-hidden">
-                          <div
-                            className="bg-[#C7FF4A] h-full transition-all duration-500"
-                            style={{ width: `${g.progress}%` }}
-                          />
-                        </div>
-                      </div>
-                    ))}
+
+                  <div className="text-center py-2">
+                    <div className="text-3xl font-black font-mono tracking-wider text-white">
+                      {String(Math.floor(sprintSecondsLeft / 60)).padStart(2, '0')}:
+                      {String(sprintSecondsLeft % 60).padStart(2, '0')}
+                    </div>
+                    <div className="flex items-center justify-center gap-1.5 mt-2">
+                      {[15, 25, 45].map((mins) => (
+                        <button
+                          key={mins}
+                          type="button"
+                          onClick={() => {
+                            setSprintRunning(false);
+                            setSprintDurationMins(mins);
+                            setSprintSecondsLeft(mins * 60);
+                          }}
+                          className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold cursor-pointer ${
+                            sprintDurationMins === mins
+                              ? 'bg-[#22D3EE]/20 text-[#22D3EE] border border-[#22D3EE]/40'
+                              : 'bg-[#0C0C0C] text-[#A1A1AA] border border-[#262626]'
+                          }`}
+                        >
+                          {mins}m
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSprintRunning((r) => !r)}
+                      className="flex-1 py-1.5 rounded-lg bg-[#C7FF4A] hover:bg-[#b8f53a] text-[#050505] text-xs font-bold flex items-center justify-center gap-1 cursor-pointer"
+                    >
+                      {sprintRunning ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                      <span>{sprintRunning ? 'Pause' : 'Start'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSprintRunning(false);
+                        setSprintSecondsLeft(sprintDurationMins * 60);
+                      }}
+                      className="p-1.5 rounded-lg bg-[#0C0C0C] border border-[#262626] text-[#A1A1AA] hover:text-white cursor-pointer"
+                      title="Reset timer"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleCompleteSprintNow}
+                      className="px-2.5 py-1.5 rounded-lg bg-[#8B5CF6]/20 hover:bg-[#8B5CF6]/30 border border-[#8B5CF6]/40 text-[11px] font-bold text-[#C4B5FD] cursor-pointer"
+                    >
+                      Log +XP
+                    </button>
                   </div>
                 </div>
               </div>
             </div>
+
+            {/* Live Job & Referral Radar Card (1-Click Track in Pipeline) */}
+            {state.opportunities.filter((o) => o.moderation_status === 'approved').length > 0 && (
+              <div className="bg-[#0C0C0C] rounded-2xl border border-[#262626] p-6 shadow-xl space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <Briefcase className="w-4 h-4 text-[#22D3EE]" />
+                      <h3 className="text-sm font-bold text-white uppercase tracking-wider font-mono">
+                        Live Job &amp; Referral Radar
+                      </h3>
+                    </div>
+                    <p className="text-xs text-[#A1A1AA] mt-0.5">
+                      Verified openings posted by Mentors &amp; Admins — track any role directly in your Kanban CRM.
+                    </p>
+                  </div>
+                  <Link to="/opportunities" className="text-xs font-mono font-bold text-[#C7FF4A] hover:underline">
+                    View All →
+                  </Link>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  {state.opportunities
+                    .filter((o) => o.moderation_status === 'approved')
+                    .slice(0, 3)
+                    .map((opp) => {
+                      const alreadyTracked = currentUid
+                        ? demoStore.getApplications(currentUid).some((a) => a.opportunity_id === opp.id)
+                        : false;
+                      return (
+                        <div key={opp.id} className="p-3.5 rounded-xl bg-[#141414] border border-[#262626] flex flex-col justify-between gap-3">
+                          <div>
+                            <div className="flex items-center justify-between gap-2">
+                              <Badge size="sm" variant="info">{opp.opportunity_type}</Badge>
+                              <span className="text-[10px] font-mono text-[#71717A]">{opp.work_mode}</span>
+                            </div>
+                            <h4 className="text-xs font-bold text-white mt-1.5 line-clamp-1">{opp.title}</h4>
+                            <p className="text-[11px] text-[#A1A1AA] truncate">{opp.company} • {opp.location}</p>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={!currentUid || alreadyTracked}
+                            onClick={() => {
+                              if (!currentUid) return;
+                              demoStore.addApplication({
+                                user_id: currentUid,
+                                opportunity_id: opp.id,
+                                company: opp.company,
+                                position: opp.title,
+                                stage: 'saved',
+                                location: opp.location,
+                              });
+                              toast.celebrate(`Added ${opp.company} role to your Job Pipeline CRM!`);
+                            }}
+                            className={`w-full py-1.5 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                              alreadyTracked
+                                ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 cursor-default'
+                                : 'bg-[#0C0C0C] border border-[#C7FF4A]/40 text-[#C7FF4A] hover:bg-[#C7FF4A] hover:text-[#050505]'
+                            }`}
+                          >
+                            {alreadyTracked ? 'Tracked in CRM' : '+ Track in Pipeline'}
+                          </button>
+                        </div>
+                      );
+                    })}
+                </div>
+              </div>
+            )}
 
             {/* Next Upcoming Call Spotlight */}
             {nextUpcomingSession ? (

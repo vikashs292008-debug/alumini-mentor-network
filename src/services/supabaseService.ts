@@ -434,6 +434,28 @@ class SupabaseService {
     }
   }
 
+  public async deleteEvent(eventId: string): Promise<boolean> {
+    if (!isSupabaseConfigured) return false;
+    try {
+      const { error } = await supabase.from('events').delete().eq('id', eventId);
+      if (error) console.warn('[SupabaseService] deleteEvent error:', error.message);
+      return !error;
+    } catch {
+      return false;
+    }
+  }
+
+  public async deletePost(postId: string): Promise<boolean> {
+    if (!isSupabaseConfigured) return false;
+    try {
+      const { error } = await supabase.from('community_posts').delete().eq('id', postId);
+      if (error) console.warn('[SupabaseService] deletePost error:', error.message);
+      return !error;
+    } catch {
+      return false;
+    }
+  }
+
   public async updateOpportunityStatus(id: string, moderation_status: string): Promise<boolean> {
     if (!isSupabaseConfigured) return false;
     try {

@@ -5,7 +5,6 @@ import {
   Calendar,
   Clock,
   CheckCircle2,
-  XCircle,
   Video,
   Star,
   Sparkles,
@@ -18,14 +17,14 @@ import {
   UserCheck,
   Award,
   ArrowLeftRight,
-  CheckSquare,
   MessagesSquare,
   BarChart3,
-  QrCode,
   Plus,
   UserPlus,
   UserMinus,
   Megaphone,
+  Trash2,
+  Send,
 } from 'lucide-react';
 import { Button } from '../../components/common/Button';
 import { Badge } from '../../components/common/Badge';
@@ -49,6 +48,30 @@ export const MentorDashboard: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<DashboardTab>('overview');
   const [requestFilter, setRequestFilter] = useState<'all' | 'pending' | 'accepted' | 'completed'>('all');
+
+  // Broadcast Task to All Active Mentees Modal State
+  const [isBroadcastModalOpen, setIsBroadcastModalOpen] = useState(false);
+  const [broadcastTitle, setBroadcastTitle] = useState('');
+  const [broadcastDesc, setBroadcastDesc] = useState('');
+
+  const handleBroadcastTask = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user || !broadcastTitle.trim()) return;
+    const count = demoStore.broadcastTaskToCohort(
+      user.id,
+      profile?.full_name || 'Alumni Mentor',
+      broadcastTitle.trim(),
+      broadcastDesc.trim()
+    );
+    if (count === 0) {
+      toast.info('No active mentees in your cohort yet. Add a student first.');
+    } else {
+      toast.celebrate(`Assigned task to all ${count} active mentee(s)!`);
+    }
+    setIsBroadcastModalOpen(false);
+    setBroadcastTitle('');
+    setBroadcastDesc('');
+  };
 
   // Add Student Directly to Cohort Modal State
   const [isAddStudentModalOpen, setIsAddStudentModalOpen] = useState(false);
@@ -743,21 +766,22 @@ export const MentorDashboard: React.FC = () => {
                 </p>
               </div>
 
-              <Link
-                to="/passport"
-                className="bg-[#0C0C0C] p-4 rounded-xl border border-[#262626] hover:border-[#8B5CF6]/50 transition-all cursor-pointer group block"
+              <button
+                type="button"
+                onClick={() => setIsBroadcastModalOpen(true)}
+                className="bg-[#0C0C0C] p-4 rounded-xl border border-[#262626] hover:border-[#C7FF4A]/50 transition-all cursor-pointer group text-left"
               >
                 <div className="flex items-center justify-between mb-2">
-                  <div className="w-8 h-8 rounded-lg bg-[#8B5CF6]/15 border border-[#8B5CF6]/30 text-[#C4B5FD] flex items-center justify-center font-bold">
-                    <QrCode className="w-4 h-4" />
+                  <div className="w-8 h-8 rounded-lg bg-[#C7FF4A]/15 border border-[#C7FF4A]/30 text-[#C7FF4A] flex items-center justify-center font-bold">
+                    <Send className="w-4 h-4" />
                   </div>
-                  <ChevronRight className="w-4 h-4 text-[#71717A] group-hover:text-[#C4B5FD] transition-colors" />
+                  <ChevronRight className="w-4 h-4 text-[#71717A] group-hover:text-[#C7FF4A] transition-colors" />
                 </div>
-                <h4 className="text-xs font-bold text-white">Digital Alumni Card</h4>
+                <h4 className="text-xs font-bold text-white">Broadcast Cohort Task</h4>
                 <p className="text-[11px] text-[#A1A1AA] mt-0.5">
-                  QR-verified mentor identity &amp; impact
+                  Push 1 assignment to all {activeMenteesCount} active mentees
                 </p>
-              </Link>
+              </button>
 
               <Link
                 to="/analytics"
@@ -774,6 +798,96 @@ export const MentorDashboard: React.FC = () => {
                   Live alumni placement &amp; session metrics
                 </p>
               </Link>
+            </div>
+
+            {/* Your Published Programs & Posts Manager */}
+            <div className="bg-[#0C0C0C] rounded-xl border border-[#262626] p-5 shadow-xs space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Megaphone className="w-4 h-4 text-[#22D3EE]" />
+                  <h3 className="font-bold text-sm text-white">Your Published Programs &amp; Posts (Synced to Students)</h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsCreateProgramModalOpen(true)}
+                  className="px-2.5 py-1 rounded-lg bg-[#8B5CF6]/20 hover:bg-[#8B5CF6]/30 border border-[#8B5CF6]/40 text-[11px] font-bold text-[#C4B5FD] cursor-pointer"
+                >
+                  + New Program / Post
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-[#22D3EE] block">
+                    Workshops &amp; Programs ({state.events.filter((ev) => ev.organizer_id === user?.id).length})
+                  </span>
+                  {state.events.filter((ev) => ev.organizer_id === user?.id).length === 0 ? (
+                    <p className="text-xs text-[#71717A] py-3 bg-[#050505] rounded-lg px-3 border border-[#1C1C1C]">
+                      No programs created yet. Click "+ New Program / Post" to publish one.
+                    </p>
+                  ) : (
+                    state.events
+                      .filter((ev) => ev.organizer_id === user?.id)
+                      .map((ev) => (
+                        <div key={ev.id} className="p-3 rounded-lg bg-[#050505] border border-[#1C1C1C] flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-white truncate">{ev.title}</p>
+                            <p className="text-[10px] font-mono text-[#A1A1AA]">
+                              {ev.category} • {ev.registered_count} students joined
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              demoStore.deleteEvent(ev.id);
+                              toast.info(`Removed program "${ev.title}"`);
+                            }}
+                            className="p-1.5 rounded-lg text-rose-400 hover:bg-rose-500/10 cursor-pointer shrink-0"
+                            title="Delete program"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-[#C4B5FD] block">
+                    Your Feed Announcements ({state.posts.filter((p) => p.author_id === user?.id).length})
+                  </span>
+                  {state.posts.filter((p) => p.author_id === user?.id).length === 0 ? (
+                    <p className="text-xs text-[#71717A] py-3 bg-[#050505] rounded-lg px-3 border border-[#1C1C1C]">
+                      No announcements published yet. Posts appear straight in the Student Portal.
+                    </p>
+                  ) : (
+                    state.posts
+                      .filter((p) => p.author_id === user?.id)
+                      .slice(0, 4)
+                      .map((p) => (
+                        <div key={p.id} className="p-3 rounded-lg bg-[#050505] border border-[#1C1C1C] flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="text-xs text-[#E4E4E7] line-clamp-2">{p.content}</p>
+                            <p className="text-[10px] font-mono text-[#71717A] mt-0.5">
+                              {new Date(p.created_at).toLocaleDateString()} • {p.likes_count} likes
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              demoStore.deletePost(p.id);
+                              toast.info('Post removed.');
+                            }}
+                            className="p-1.5 rounded-lg text-rose-400 hover:bg-rose-500/10 cursor-pointer shrink-0"
+                            title="Delete post"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))
+                  )}
+                </div>
+              </div>
             </div>
 
             {/* Two-Column Overview: Active Mentees & Recent Feedback */}
@@ -1477,6 +1591,46 @@ export const MentorDashboard: React.FC = () => {
               </Button>
               <Button type="submit" variant="primary" size="sm">
                 Assign to Student Workspace
+              </Button>
+            </div>
+          </form>
+        </Modal>
+
+        {/* Broadcast Cohort Task Modal */}
+        <Modal
+          isOpen={isBroadcastModalOpen}
+          onClose={() => setIsBroadcastModalOpen(false)}
+          title="Broadcast Task to All Active Mentees"
+          description={`Pushes an action item simultaneously to all ${activeMenteesCount} active mentee(s)`}
+        >
+          <form onSubmit={handleBroadcastTask} className="space-y-4">
+            <div>
+              <label className="block text-xs font-semibold text-[#D4D4D8] mb-1">Assignment Title *</label>
+              <input
+                type="text"
+                required
+                value={broadcastTitle}
+                onChange={(e) => setBroadcastTitle(e.target.value)}
+                placeholder="e.g. Complete 5 Blind-75 Graph problems & share GitHub repo"
+                className="w-full px-3 py-2 text-sm border border-[#262626] rounded-lg bg-[#050505] text-white focus:outline-none focus:border-[#C7FF4A]"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[#D4D4D8] mb-1">Instructions / Rubric</label>
+              <textarea
+                rows={3}
+                value={broadcastDesc}
+                onChange={(e) => setBroadcastDesc(e.target.value)}
+                placeholder="Describe expected deliverables or deadline..."
+                className="w-full px-3 py-2 text-sm border border-[#262626] rounded-lg bg-[#050505] text-white focus:outline-none focus:border-[#C7FF4A]"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="outline" size="sm" onClick={() => setIsBroadcastModalOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" size="sm">
+                Broadcast to Cohort
               </Button>
             </div>
           </form>

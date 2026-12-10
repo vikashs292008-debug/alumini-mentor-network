@@ -266,18 +266,17 @@ export const StudentDashboard: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#050505] text-[#F5F5F5] py-8 selection:bg-[#C7FF4A] selection:text-[#050505]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        {/* Welcome Header */}
-        <div className="bg-[#0C0C0C] rounded-2xl border border-[#262626] p-6 sm:p-8 shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#8B5CF6]/70 to-transparent" />
+    <div className="min-h-screen bg-[#09090B] text-[#FAFAFA] py-6 sm:py-8 selection:bg-[#C7FF4A] selection:text-[#09090B]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        {/* Precision Studio Header */}
+        <div className="surface-panel rounded-xl p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#141414] border border-[#8B5CF6]/40 text-xs font-mono text-[#C4B5FD]">
-              <Sparkles className="w-3.5 h-3.5 text-[#C7FF4A]" />
-              <span>STUDENT CAREER &amp; PRODUCTIVITY PORTAL</span>
+            <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-md bg-white/[0.05] border border-white/[0.08] text-[11px] font-medium text-[#D4D4D8]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#C7FF4A]" />
+              <span>Student Workspace</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-              Welcome back, {profile?.full_name || 'Student'}
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white font-display">
+              {profile?.full_name || 'Student'}
             </h1>
             <p className="text-xs text-[#A1A1AA] font-mono">
               {profile?.department || 'Computer Science & Engineering'} • Class of {profile?.graduation_year || 2026} • {profile?.institution || 'Atria Institute of Technology'}
@@ -286,20 +285,20 @@ export const StudentDashboard: React.FC = () => {
               <button
                 type="button"
                 onClick={() => window.dispatchEvent(new CustomEvent('alumniconnect:open-copilot'))}
-                className="px-3 py-1.5 rounded-xl bg-[#C7FF4A] hover:bg-[#b8f53a] text-[#050505] text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-[#C7FF4A] hover:bg-[#d2ff6e] text-[#09090B] text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>Ask Gemini AI</span>
+                <span>Ask AI Copilot</span>
               </button>
               <Link
                 to="/mentors"
-                className="px-3 py-1.5 rounded-xl bg-[#141414] hover:bg-[#1C1C1C] border border-[#262626] text-xs font-semibold text-[#22D3EE] transition-colors"
+                className="px-3 py-1.5 rounded-lg bg-[#18181C] hover:bg-[#222228] border border-white/[0.1] text-xs font-medium text-white transition-colors"
               >
                 Book Mentor
               </Link>
               <Link
                 to="/opportunities"
-                className="px-3 py-1.5 rounded-xl bg-[#141414] hover:bg-[#1C1C1C] border border-[#262626] text-xs font-semibold text-white transition-colors"
+                className="px-3 py-1.5 rounded-lg bg-[#18181C] hover:bg-[#222228] border border-white/[0.1] text-xs font-medium text-[#D4D4D8] transition-colors"
               >
                 Job &amp; Referral Radar
               </Link>
@@ -307,73 +306,73 @@ export const StudentDashboard: React.FC = () => {
           </div>
 
           {/* Profile completion indicator */}
-          <div className="bg-[#141414] p-4 rounded-xl border border-[#262626] min-w-72">
-            <div className="flex items-center justify-between text-xs mb-1.5 font-mono">
+          <div className="bg-[#18181C] p-4 rounded-lg border border-white/[0.08] min-w-72">
+            <div className="flex items-center justify-between text-xs mb-2 font-mono">
               <span className="text-[#A1A1AA]">Profile Completion</span>
-              <span className="font-bold text-[#C7FF4A]">{profile?.profile_completion ?? 0}%</span>
+              <span className="font-semibold text-[#C7FF4A] tabular-nums">{profile?.profile_completion ?? 0}%</span>
             </div>
-            <div className="w-full bg-[#262626] rounded-full h-2 mb-2 overflow-hidden">
+            <div className="w-full bg-white/[0.06] rounded-full h-1.5 mb-2.5 overflow-hidden">
               <div
-                className="bg-gradient-to-r from-[#8B5CF6] via-[#22D3EE] to-[#C7FF4A] h-2 rounded-full transition-all duration-500"
+                className="bg-[#C7FF4A] h-1.5 rounded-full transition-all duration-500"
                 style={{ width: `${profile?.profile_completion ?? 0}%` }}
               />
             </div>
             <Link
               to="/student/profile"
-              className="text-[11px] font-semibold text-[#C7FF4A] hover:underline flex items-center justify-end gap-1"
+              className="text-[11px] font-medium text-[#A1A1AA] hover:text-white flex items-center justify-end gap-1 transition-colors"
             >
-              Update Credentials →
+              Edit Profile →
             </Link>
           </div>
         </div>
 
         {/* 4 Summary Metric Tiles */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
           <div
             onClick={() => setActiveTab('sessions')}
-            className={`p-4 rounded-xl border transition-all cursor-pointer hover-lift ${
+            className={`p-4 rounded-xl border transition-all cursor-pointer ${
               activeTab === 'sessions'
-                ? 'bg-[#141414] border-[#C7FF4A] ring-1 ring-[#C7FF4A]/40'
-                : 'bg-[#0C0C0C] border-[#262626] hover:border-[#3f3f46]'
+                ? 'bg-[#18181C] border-[#C7FF4A]/60'
+                : 'bg-[#111114] border-white/[0.08] hover:border-white/[0.16]'
             }`}
           >
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-xs font-mono uppercase tracking-wider text-[#A1A1AA]">Upcoming Calls</span>
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-[#A1A1AA]">Upcoming Calls</span>
               <Video className="w-4 h-4 text-[#C7FF4A]" />
             </div>
-            <p className="text-2xl font-bold text-white">{mySessions.filter((s) => s.status === 'scheduled').length}</p>
+            <p className="text-2xl font-bold text-white tabular-nums font-display">{mySessions.filter((s) => s.status === 'scheduled').length}</p>
             <span className="text-[11px] text-[#71717A]">Confirmed sessions</span>
           </div>
 
           <div
             onClick={() => setActiveTab('requests')}
-            className={`p-4 rounded-xl border transition-all cursor-pointer hover-lift ${
+            className={`p-4 rounded-xl border transition-all cursor-pointer ${
               activeTab === 'requests'
-                ? 'bg-[#141414] border-[#C7FF4A] ring-1 ring-[#C7FF4A]/40'
-                : 'bg-[#0C0C0C] border-[#262626] hover:border-[#3f3f46]'
+                ? 'bg-[#18181C] border-[#C7FF4A]/60'
+                : 'bg-[#111114] border-white/[0.08] hover:border-white/[0.16]'
             }`}
           >
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-xs font-mono uppercase tracking-wider text-[#A1A1AA]">Pending Requests</span>
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-[#A1A1AA]">Pending Requests</span>
               <FileText className="w-4 h-4 text-amber-400" />
             </div>
-            <p className="text-2xl font-bold text-white">{myRequests.filter((r) => r.status === 'pending').length}</p>
+            <p className="text-2xl font-bold text-white tabular-nums font-display">{myRequests.filter((r) => r.status === 'pending').length}</p>
             <span className="text-[11px] text-[#71717A]">Awaiting mentor reply</span>
           </div>
 
           <div
             onClick={() => setActiveTab('mentors')}
-            className={`p-4 rounded-xl border transition-all cursor-pointer hover-lift ${
+            className={`p-4 rounded-xl border transition-all cursor-pointer ${
               activeTab === 'mentors'
-                ? 'bg-[#141414] border-[#C7FF4A] ring-1 ring-[#C7FF4A]/40'
-                : 'bg-[#0C0C0C] border-[#262626] hover:border-[#3f3f46]'
+                ? 'bg-[#18181C] border-[#C7FF4A]/60'
+                : 'bg-[#111114] border-white/[0.08] hover:border-white/[0.16]'
             }`}
           >
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-xs font-mono uppercase tracking-wider text-[#A1A1AA]">Smart Matches</span>
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-[#A1A1AA]">Mentor Matches</span>
               <Sparkles className="w-4 h-4 text-[#C7FF4A]" />
             </div>
-            <p className="text-2xl font-bold text-[#C7FF4A]">{recommendedMentors.length}</p>
+            <p className="text-2xl font-bold text-[#C7FF4A] tabular-nums font-display">{recommendedMentors.length}</p>
             <span className="text-[11px] text-[#71717A]">Matched to your skills</span>
           </div>
 
@@ -383,72 +382,77 @@ export const StudentDashboard: React.FC = () => {
               if (firstCompleted) setSelectedCertificateSession(firstCompleted);
               else setActiveTab('sessions');
             }}
-            className="p-4 rounded-xl border bg-[#0C0C0C] border-[#262626] hover:border-[#3f3f46] transition-all cursor-pointer hover-lift"
+            className="p-4 rounded-xl border bg-[#111114] border-white/[0.08] hover:border-white/[0.16] transition-all cursor-pointer"
           >
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-xs font-mono uppercase tracking-wider text-[#A1A1AA]">ASIP Capstone</span>
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-[#A1A1AA]">ASIP Milestone</span>
               <Award className="w-4 h-4 text-[#C7FF4A]" />
             </div>
-            <p className="text-sm font-bold text-white mt-1">
-              {mySessions.some((s) => s.status === 'completed') ? 'Verified ✓' : 'In Progress'}
+            <p className="text-base font-bold text-white mt-1 font-display">
+              {mySessions.some((s) => s.status === 'completed') ? 'Verified' : 'In Progress'}
             </p>
-            <span className="text-[11px] text-[#C7FF4A] font-semibold hover:underline">
+            <span className="text-[11px] text-[#C7FF4A] font-medium">
               {mySessions.some((s) => s.status === 'completed') ? 'View Certificate →' : 'Complete 1st session'}
             </span>
           </div>
         </div>
 
         {/* Clean Segmented Tab Control */}
-        <div className="bg-[#0C0C0C] p-1.5 rounded-xl border border-[#262626] flex flex-wrap items-center gap-1.5">
+        <div className="bg-[#111114] p-1 rounded-xl border border-white/[0.08] flex flex-wrap items-center gap-1">
           <button
             onClick={() => setActiveTab('overview')}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+            className={`px-3.5 py-2 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
               activeTab === 'overview'
-                ? 'bg-[#C7FF4A] text-[#050505] shadow-xs'
+                ? 'bg-[#C7FF4A] text-[#09090B] font-semibold'
                 : 'text-[#A1A1AA] hover:text-white'
             }`}
           >
-            📋 Career Roadmap &amp; Overview
+            <Layers className="w-3.5 h-3.5" />
+            <span>Overview</span>
           </button>
           <button
             onClick={() => setActiveTab('sessions')}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+            className={`px-3.5 py-2 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
               activeTab === 'sessions'
-                ? 'bg-[#C7FF4A] text-[#050505] shadow-xs'
+                ? 'bg-[#C7FF4A] text-[#09090B] font-semibold'
                 : 'text-[#A1A1AA] hover:text-white'
             }`}
           >
-            📹 Video Sessions ({mySessions.length})
+            <Video className="w-3.5 h-3.5" />
+            <span>Video Sessions ({mySessions.length})</span>
           </button>
           <button
             onClick={() => setActiveTab('requests')}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+            className={`px-3.5 py-2 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
               activeTab === 'requests'
-                ? 'bg-[#C7FF4A] text-[#050505] shadow-xs'
+                ? 'bg-[#C7FF4A] text-[#09090B] font-semibold'
                 : 'text-[#A1A1AA] hover:text-white'
             }`}
           >
-            📨 Mentorship Proposals ({myRequests.length})
+            <MessageSquare className="w-3.5 h-3.5" />
+            <span>Proposals ({myRequests.length})</span>
           </button>
           <button
             onClick={() => setActiveTab('mentors')}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+            className={`px-3.5 py-2 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
               activeTab === 'mentors'
-                ? 'bg-[#C7FF4A] text-[#050505] shadow-xs'
+                ? 'bg-[#C7FF4A] text-[#09090B] font-semibold'
                 : 'text-[#A1A1AA] hover:text-white'
             }`}
           >
-            ⭐ Recommended Mentors ({recommendedMentors.length})
+            <Star className="w-3.5 h-3.5" />
+            <span>Mentors ({recommendedMentors.length})</span>
           </button>
           <button
             onClick={() => setActiveTab('saved')}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+            className={`px-3.5 py-2 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
               activeTab === 'saved'
-                ? 'bg-[#C7FF4A] text-[#050505] shadow-xs'
+                ? 'bg-[#C7FF4A] text-[#09090B] font-semibold'
                 : 'text-[#A1A1AA] hover:text-white'
             }`}
           >
-            💼 Saved &amp; Events ({savedOpportunities.length})
+            <Bookmark className="w-3.5 h-3.5" />
+            <span>Saved &amp; Events ({savedOpportunities.length})</span>
           </button>
         </div>
 

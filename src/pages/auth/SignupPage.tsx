@@ -150,26 +150,26 @@ export const SignupPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#050505] text-[#F5F5F5] bg-tech-grid flex flex-col justify-center py-8 sm:px-6 lg:px-8 selection:bg-[#C7FF4A] selection:text-[#050505] font-mono">
+    <div className="min-h-screen bg-[#09090B] text-[#FAFAFA] bg-tech-grid flex flex-col justify-center py-8 sm:px-6 lg:px-8 selection:bg-[#C7FF4A] selection:text-[#09090B]">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
-        <Link to="/" className="inline-flex items-center gap-2 mb-3">
-          <div className="w-10 h-10 rounded-xl bg-[#141414] border border-[#262626] flex items-center justify-center text-[#C7FF4A] shadow-md">
-            <GraduationCap className="w-6 h-6" />
+        <Link to="/" className="inline-flex items-center gap-2.5 mb-3">
+          <div className="w-8 h-8 rounded-lg bg-[#C7FF4A] flex items-center justify-center text-[#09090B] shadow-[0_1px_10px_rgba(199,255,74,0.2)]">
+            <GraduationCap className="w-4 h-4" />
           </div>
-          <span className="text-2xl font-extrabold text-white tracking-tight">AlumniConnect</span>
+          <span className="text-xl font-extrabold text-white tracking-tight font-display">AlumniConnect</span>
         </Link>
-        <h2 className="text-xl font-bold text-white tracking-tight">
-          {step === 'otp' ? 'Verify Your Email Address' : 'Create Your Institutional Account'}
+        <h2 className="text-xl font-bold text-white tracking-tight font-display">
+          {step === 'otp' ? 'Verify Your Email Address' : 'Create Your Account'}
         </h2>
-        <p className="text-xs text-[#A1A1AA] mt-1 font-sans">
+        <p className="text-xs text-[#A1A1AA] mt-1">
           {step === 'otp'
-            ? `Security check for ${email}`
-            : 'Join the verified Atria Institute of Technology network'}
+            ? `Security code sent to ${email}`
+            : 'Join the Atria Institute of Technology network'}
         </p>
       </div>
 
       <div className="mt-6 sm:mx-auto sm:w-full sm:max-w-lg px-4">
-        <div className="bg-[#0C0C0C] py-7 px-6 sm:px-8 shadow-2xl rounded-2xl border border-[#262626] relative overflow-hidden">
+        <div className="surface-panel py-7 px-6 sm:px-8 rounded-xl relative overflow-hidden">
           <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#C7FF4A]/40 to-transparent" />
 
           {errorMsg && (

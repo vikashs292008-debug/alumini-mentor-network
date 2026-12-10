@@ -127,34 +127,33 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#050505] text-[#F5F5F5] bg-tech-grid relative flex flex-col justify-between overflow-x-hidden selection:bg-[#C7FF4A] selection:text-[#050505]">
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-[1000px] h-[550px] bg-radial-spotlight pointer-events-none overflow-hidden" />
+    <div className="min-h-screen bg-[#09090B] text-[#FAFAFA] bg-tech-grid relative flex flex-col justify-between overflow-x-hidden selection:bg-[#C7FF4A] selection:text-[#09090B]">
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-[1000px] h-[520px] bg-radial-spotlight pointer-events-none overflow-hidden" />
 
       {/* Top Bar with Institutional Branding */}
       <header className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-5 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#141414] border border-[#262626] flex items-center justify-center text-[#C7FF4A] shadow-md shrink-0">
-            <GraduationCap className="w-5 h-5" />
+        <Link to="/" className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-[#C7FF4A] flex items-center justify-center text-[#09090B] shadow-[0_1px_10px_rgba(199,255,74,0.2)] shrink-0">
+            <GraduationCap className="w-4 h-4" />
           </div>
           <div>
-            <span className="font-mono text-[10px] sm:text-xs uppercase tracking-widest text-[#A1A1AA] block">
+            <span className="font-bold text-sm tracking-tight text-white block leading-none font-display">
+              AlumniConnect
+            </span>
+            <span className="text-[10px] font-medium text-[#71717A]">
               Atria Institute of Technology
             </span>
-            <span className="font-bold text-xs sm:text-sm tracking-tight text-white flex items-center gap-1.5">
-              AlumniConnect 2.0 <span className="text-[#C7FF4A]">•</span>{' '}
-              <span className="text-xs text-[#A1A1AA]">TECH VORTEX</span>
-            </span>
           </div>
-        </div>
+        </Link>
 
         <div className="flex items-center gap-3 text-xs">
-          <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#141414] border border-[#262626] text-[#A1A1AA] font-mono">
+          <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-md bg-[#111114] border border-white/[0.08] text-[#A1A1AA] font-mono">
             <ShieldCheck className="w-3.5 h-3.5 text-[#C7FF4A]" />
-            <span>Verified Campus Portal</span>
+            <span>OTP + Passkey Protected</span>
           </div>
           <Link
             to="/signup"
-            className="px-3.5 py-1.5 rounded-lg border border-[#262626] bg-[#0C0C0C] hover:border-[#C7FF4A]/50 text-white hover:text-[#C7FF4A] transition-all font-medium text-xs"
+            className="px-3.5 py-1.5 rounded-lg border border-white/[0.1] bg-[#111114] hover:border-white/[0.2] text-white transition-colors font-medium text-xs"
           >
             Create Account
           </Link>
@@ -162,46 +161,43 @@ export const LoginPage: React.FC = () => {
       </header>
 
       {/* Main Hero & Auth Split Experience */}
-      <main className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-6 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-        {/* Left Column: Cinematic Editorial Typography */}
+      <main className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-6 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+        {/* Left Column: Clean Institutional Typography */}
         <div className="lg:col-span-7 space-y-5 lg:space-y-6">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#141414] border border-[#262626] text-[11px] sm:text-xs font-mono text-[#C7FF4A]">
-            <Sparkles className="w-3.5 h-3.5 text-[#C7FF4A]" />
-            <span>NEXT-GEN CAREER &amp; ALUMNI PLATFORM</span>
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-[#111114] border border-white/[0.08] text-xs font-medium text-[#D4D4D8]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#C7FF4A]" />
+            <span>Atria Mentorship &amp; Placement Portal</span>
           </div>
 
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.08] text-[#F5F5F5]">
-            YOUR NETWORK.<br />
-            YOUR FUTURE.<br />
-            <span className="text-[#C7FF4A] underline decoration-[#C7FF4A]/30 decoration-wavy decoration-2">
-              REDEFINED.
-            </span>
+          <h1 className="text-4xl sm:text-5xl lg:text-[54px] font-extrabold tracking-tight leading-[1.06] text-white font-display">
+            Direct mentorship from{' '}
+            <span className="text-[#C7FF4A]">Atria alumni</span> who know the path.
           </h1>
 
           <p className="text-sm sm:text-base text-[#A1A1AA] max-w-xl leading-relaxed">
-            Connect with verified alumni, practice live AI mock interviews, optimize your resume ATS score, request direct company referrals, and accelerate your engineering career at Atria Institute of Technology.
+            Book 1:1 sessions, receive referrals, review resumes with live AI scoring, and coordinate placements across Student, Mentor, and Faculty workspaces.
           </p>
 
           {/* Live Platform Metrics (0 baseline until members register) */}
-          <div className="pt-4 grid grid-cols-3 gap-4 sm:gap-6 max-w-lg border-t border-[#262626] font-mono">
+          <div className="pt-5 grid grid-cols-3 gap-4 sm:gap-6 max-w-lg border-t border-white/[0.08]">
             <div>
-              <div className="text-xl sm:text-2xl font-bold text-white">{liveAlumniCount}</div>
-              <div className="text-[11px] text-[#A1A1AA] uppercase tracking-wider mt-0.5">Verified Mentors</div>
+              <div className="text-xl sm:text-2xl font-bold text-white tabular-nums font-display">{liveAlumniCount}</div>
+              <div className="text-[11px] text-[#71717A] font-medium mt-0.5">Verified Mentors</div>
             </div>
             <div>
-              <div className="text-xl sm:text-2xl font-bold text-[#C7FF4A]">{liveMembersCount}</div>
-              <div className="text-[11px] text-[#A1A1AA] uppercase tracking-wider mt-0.5">Network Members</div>
+              <div className="text-xl sm:text-2xl font-bold text-[#C7FF4A] tabular-nums font-display">{liveMembersCount}</div>
+              <div className="text-[11px] text-[#71717A] font-medium mt-0.5">Network Members</div>
             </div>
             <div>
-              <div className="text-xl sm:text-2xl font-bold text-white">OTP</div>
-              <div className="text-[11px] text-[#A1A1AA] uppercase tracking-wider mt-0.5">Email + Passkey</div>
+              <div className="text-xl sm:text-2xl font-bold text-white font-display">2FA</div>
+              <div className="text-[11px] text-[#71717A] font-medium mt-0.5">Email + Passkey</div>
             </div>
           </div>
         </div>
 
-        {/* Right Column: Luxury Tech Login Panel */}
+        {/* Right Column: Studio Auth Card */}
         <div className="lg:col-span-5 w-full">
-          <div className="bg-[#0C0C0C] border border-[#262626] rounded-2xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
+          <div className="surface-panel rounded-xl p-6 sm:p-8 relative overflow-hidden">
             <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#C7FF4A]/40 to-transparent" />
 
             <div className="mb-6">

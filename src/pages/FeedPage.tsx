@@ -198,16 +198,16 @@ export const FeedPage: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-[#050505] text-[#F5F5F5] py-6 overflow-x-hidden selection:bg-[#C7FF4A] selection:text-[#050505]">
+    <div className="min-h-screen bg-[#09090B] text-[#FAFAFA] py-6 overflow-x-hidden selection:bg-[#C7FF4A] selection:text-[#09090B]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
           {/* ================= LEFT COLUMN ================= */}
           <div className="lg:col-span-3 space-y-4">
             {/* User Mini Profile Card */}
-            <div className="bg-[#0C0C0C] rounded-2xl border border-[#262626] overflow-hidden shadow-xl">
-              <div className="h-20 bg-gradient-to-r from-[#141414] via-[#1C1C1C] to-[#141414] border-b border-[#262626] relative">
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(199,255,74,0.16),transparent_70%)]" />
+            <div className="surface-panel rounded-xl overflow-hidden">
+              <div className="h-16 bg-gradient-to-r from-[#18181C] via-[#1E1E24] to-[#18181C] border-b border-white/[0.07] relative">
+                <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(199,255,74,0.12),transparent_70%)]" />
               </div>
               <div className="px-4 pb-4 pt-0 text-center relative">
                 <Link to={user ? `/in/${user.id}` : '/profile'}>

@@ -284,24 +284,24 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
   const roleAccentClasses =
     role === 'admin'
-      ? 'text-[#22D3EE] border-[#22D3EE]/30 bg-[#22D3EE]/10'
+      ? 'text-zinc-200 border-white/[0.12] bg-white/[0.05]'
       : role === 'mentor'
-        ? 'text-[#C4B5FD] border-[#8B5CF6]/40 bg-[#8B5CF6]/15'
-        : 'text-[#C7FF4A] border-[#C7FF4A]/30 bg-[#C7FF4A]/10';
+        ? 'text-[#C7FF4A] border-[#C7FF4A]/25 bg-[#C7FF4A]/10'
+        : 'text-zinc-300 border-white/[0.1] bg-white/[0.04]';
 
   const renderSidebarContent = (isMobile = false) => (
-    <div className="flex flex-col h-full bg-[#070709] border-r border-[#262626]">
+    <div className="flex flex-col h-full bg-[#09090B] border-r border-white/[0.07]">
       {/* Sidebar Header */}
-      <div className="h-14 px-3 flex items-center justify-between border-b border-[#262626] shrink-0">
+      <div className="h-14 px-3.5 flex items-center justify-between border-b border-white/[0.07] shrink-0">
         <Link to={user ? dashboardPath : '/'} className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#7C3AED]/25 via-[#141414] to-[#06B6D4]/20 border border-[#8B5CF6]/40 flex items-center justify-center shrink-0">
-            <GraduationCap className="w-4 h-4 text-[#C7FF4A]" />
+          <div className="w-7 h-7 rounded-lg bg-[#C7FF4A] flex items-center justify-center shrink-0 shadow-[0_1px_8px_rgba(199,255,74,0.2)]">
+            <GraduationCap className="w-4 h-4 text-[#09090B]" />
           </div>
           {(!collapsed || isMobile) && (
             <div className="min-w-0">
-              <div className="text-sm font-bold text-white tracking-tight truncate">AlumniConnect</div>
-              <div className="text-[9px] font-mono uppercase tracking-wider text-[#71717A] truncate">
-                Atria • TECH VORTEX
+              <div className="text-[13px] font-bold text-white tracking-tight truncate font-display">AlumniConnect</div>
+              <div className="text-[10px] font-medium text-[#71717A] truncate">
+                Atria Campus
               </div>
             </div>
           )}
@@ -309,7 +309,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         {isMobile ? (
           <button
             onClick={() => setMobileOpen(false)}
-            className="p-1.5 rounded-lg text-[#A1A1AA] hover:text-white hover:bg-[#141414]"
+            className="p-1.5 rounded-lg text-[#A1A1AA] hover:text-white hover:bg-white/[0.06]"
             aria-label="Close navigation"
           >
             <X className="w-4 h-4" />
@@ -317,7 +317,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         ) : (
           <button
             onClick={() => setCollapsed((c) => !c)}
-            className="hidden lg:inline-flex p-1.5 rounded-lg text-[#71717A] hover:text-white hover:bg-[#141414] transition-colors cursor-pointer"
+            className="hidden lg:inline-flex p-1.5 rounded-lg text-[#71717A] hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
             title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
             {collapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
@@ -328,9 +328,9 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       {/* Role Workspace Banner */}
       {(!collapsed || isMobile) && (
         <div className="px-3 pt-3 pb-1 shrink-0">
-          <div className="px-2.5 py-2 rounded-xl bg-[#0C0C0C] border border-[#262626] flex items-center justify-between gap-2">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-[#A1A1AA]">Portal</span>
-            <span className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-bold border ${roleAccentClasses}`}>
+          <div className="px-2.5 py-1.5 rounded-lg bg-[#111114] border border-white/[0.07] flex items-center justify-between gap-2">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-[#71717A]">Workspace</span>
+            <span className={`px-2 py-0.5 rounded-md text-[10px] font-medium border ${roleAccentClasses}`}>
               {roleBadgeLabel}
             </span>
           </div>
@@ -342,7 +342,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         {navGroups.map((group) => (
           <div key={group.title} className="space-y-1">
             {(!collapsed || isMobile) && (
-              <div className="px-2.5 text-[10px] font-mono font-bold uppercase tracking-widest text-[#52525B]">
+              <div className="px-2.5 text-[10px] font-medium uppercase tracking-wider text-[#52525B]">
                 {group.title}
               </div>
             )}
@@ -355,10 +355,10 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                     key={item.path + item.label}
                     to={item.path}
                     title={collapsed && !isMobile ? item.label : undefined}
-                    className={`flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl text-xs font-medium transition-all ${
+                    className={`flex items-center justify-between gap-2.5 px-2.5 py-1.5 rounded-lg text-[13px] transition-colors ${
                       isActive
-                        ? 'bg-gradient-to-r from-[#8B5CF6]/20 via-[#141414] to-[#06B6D4]/10 text-[#C7FF4A] border border-[#8B5CF6]/40 font-semibold shadow-xs'
-                        : 'text-[#A1A1AA] hover:text-white hover:bg-[#141414] border border-transparent'
+                        ? 'bg-white/[0.08] text-white font-medium border border-white/[0.08]'
+                        : 'text-[#A1A1AA] hover:text-white hover:bg-white/[0.04] border border-transparent'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -366,7 +366,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                       {(!collapsed || isMobile) && <span className="truncate">{item.label}</span>}
                     </div>
                     {(!collapsed || isMobile) && item.badge !== undefined && (
-                      <span className="px-1.5 py-0.5 rounded-md bg-[#141414] border border-[#262626] text-[10px] font-mono font-bold text-[#C7FF4A]">
+                      <span className="px-1.5 py-0.5 rounded bg-white/[0.08] text-[10px] font-mono font-semibold text-[#C7FF4A] tabular-nums">
                         {item.badge}
                       </span>
                     )}
@@ -379,18 +379,18 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       </nav>
 
       {/* AI Copilot Shortcut */}
-      <div className="p-2.5 border-t border-[#262626] shrink-0">
+      <div className="p-2.5 border-t border-white/[0.07] shrink-0">
         <button
           type="button"
           onClick={() => window.dispatchEvent(new CustomEvent('alumniconnect:open-copilot'))}
-          className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-gradient-to-r from-[#7C3AED]/20 to-[#06B6D4]/15 hover:from-[#7C3AED]/30 hover:to-[#06B6D4]/25 border border-[#8B5CF6]/40 text-xs font-semibold text-white transition-all cursor-pointer"
-          title="Open Antigravity AI Copilot (Ctrl+J)"
+          className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-[#111114] hover:bg-[#18181C] border border-white/[0.08] text-xs font-medium text-white transition-colors cursor-pointer"
+          title="Open AI Career Copilot (Ctrl+J)"
         >
-          <Sparkles className="w-4 h-4 text-[#C7FF4A] shrink-0" />
+          <Sparkles className="w-3.5 h-3.5 text-[#C7FF4A] shrink-0" />
           {(!collapsed || isMobile) && (
             <>
-              <span className="truncate">Antigravity AI</span>
-              <kbd className="ml-auto text-[9px] font-mono px-1.5 py-0.5 rounded bg-[#050505] border border-[#262626] text-[#A1A1AA]">
+              <span className="truncate">AI Assistant</span>
+              <kbd className="ml-auto text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#09090B] border border-white/[0.08] text-[#71717A]">
                 ⌘J
               </kbd>
             </>
@@ -401,13 +401,13 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   );
 
   return (
-    <div className="min-h-screen flex bg-[#050505] text-[#F5F5F5]">
+    <div className="min-h-screen flex bg-[#09090B] text-[#FAFAFA]">
       <CommandPalette isOpen={isCommandOpen} onClose={() => setIsCommandOpen(false)} />
 
       {/* Desktop Collapsible Sidebar */}
       <aside
         className={`hidden lg:block shrink-0 sticky top-0 h-screen transition-all duration-200 ${
-          collapsed ? 'w-[68px]' : 'w-64'
+          collapsed ? 'w-[68px]' : 'w-60'
         }`}
       >
         {renderSidebarContent(false)}
@@ -424,18 +424,18 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Command Header */}
-        <header className="sticky top-0 z-30 h-14 bg-[#050505]/90 backdrop-blur-xl border-b border-[#262626] px-3 sm:px-6 flex items-center justify-between gap-3 shrink-0">
+        <header className="sticky top-0 z-30 h-14 bg-[#09090B]/85 backdrop-blur-md border-b border-white/[0.07] px-4 sm:px-6 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="lg:hidden p-2 rounded-xl bg-[#0C0C0C] border border-[#262626] text-[#A1A1AA] hover:text-white cursor-pointer"
+              className="lg:hidden p-2 rounded-lg bg-[#111114] border border-white/[0.08] text-[#A1A1AA] hover:text-white cursor-pointer"
               aria-label="Open menu"
             >
               <Menu className="w-4 h-4" />
             </button>
-            <h2 className="text-sm sm:text-base font-bold text-white tracking-tight truncate">{pageTitle}</h2>
-            <span className={`hidden sm:inline-flex px-2 py-0.5 rounded-md text-[10px] font-mono font-bold border ${roleAccentClasses}`}>
+            <h2 className="text-sm font-semibold text-white tracking-tight truncate">{pageTitle}</h2>
+            <span className={`hidden sm:inline-flex px-2 py-0.5 rounded-md text-[10px] font-medium border ${roleAccentClasses}`}>
               {roleBadgeLabel}
             </span>
           </div>
@@ -444,14 +444,14 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           <button
             type="button"
             onClick={() => setIsCommandOpen(true)}
-            className="hidden md:flex items-center justify-between gap-4 w-72 lg:w-80 px-3 py-1.5 rounded-xl bg-[#0C0C0C] hover:bg-[#141414] border border-[#262626] hover:border-[#8B5CF6]/50 text-xs text-[#71717A] hover:text-white transition-all cursor-pointer"
+            className="hidden md:flex items-center justify-between gap-4 w-72 lg:w-80 px-3 py-1.5 rounded-lg bg-[#111114] hover:bg-[#18181C] border border-white/[0.08] text-xs text-[#71717A] hover:text-[#D4D4D8] transition-colors cursor-pointer"
           >
             <span className="flex items-center gap-2 truncate">
-              <Search className="w-3.5 h-3.5 text-[#22D3EE]" />
-              <span>Search mentors, jobs, tools...</span>
+              <Search className="w-3.5 h-3.5 text-[#71717A]" />
+              <span>Search people, jobs, actions...</span>
             </span>
-            <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#141414] border border-[#262626] text-[#A1A1AA]">
-              Ctrl+K
+            <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#09090B] border border-white/[0.08] text-[#71717A]">
+              Ctrl K
             </kbd>
           </button>
 
@@ -469,8 +469,8 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             <button
               type="button"
               onClick={() => window.dispatchEvent(new CustomEvent('alumniconnect:open-copilot'))}
-              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#0C0C0C] hover:bg-[#141414] border border-[#8B5CF6]/40 text-xs font-semibold text-[#C4B5FD] hover:text-white transition-all cursor-pointer"
-              title="Open Gemini 3 Flash Copilot (Ctrl+J)"
+              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#111114] hover:bg-[#18181C] border border-white/[0.08] text-xs font-medium text-[#E4E4E7] hover:text-white transition-colors cursor-pointer"
+              title="Open AI Copilot (Ctrl+J)"
             >
               <Sparkles className="w-3.5 h-3.5 text-[#C7FF4A]" />
               <span>Ask AI</span>
@@ -484,12 +484,12 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                   <button
                     type="button"
                     onClick={() => setIsNotifOpen(!isNotifOpen)}
-                    className="relative p-2 text-[#A1A1AA] hover:text-[#C7FF4A] rounded-xl bg-[#0C0C0C] hover:bg-[#141414] border border-[#262626] transition-colors cursor-pointer"
+                    className="relative p-2 text-[#A1A1AA] hover:text-white rounded-lg bg-[#111114] hover:bg-[#18181C] border border-white/[0.08] transition-colors cursor-pointer"
                     title="Notifications"
                   >
                     <Bell className="w-4 h-4" />
                     {unreadNotifications.length > 0 && (
-                      <span className="absolute -top-1 -right-1 w-4 h-4 bg-rose-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+                      <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#C7FF4A] text-[#09090B] text-[10px] font-bold rounded-full flex items-center justify-center">
                         {unreadNotifications.length}
                       </span>
                     )}
@@ -497,9 +497,9 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                   {isNotifOpen && (
                     <>
                       <div className="fixed inset-0 z-40" onClick={() => setIsNotifOpen(false)} />
-                      <div className="absolute right-0 mt-2 w-80 bg-[#0C0C0C] rounded-2xl shadow-2xl border border-[#262626] py-2 z-50">
-                        <div className="flex items-center justify-between px-4 py-2 border-b border-[#262626]">
-                          <span className="text-xs font-bold text-white">Notifications</span>
+                      <div className="absolute right-0 mt-2 w-80 bg-[#111114] rounded-xl shadow-2xl border border-white/[0.1] py-2 z-50">
+                        <div className="flex items-center justify-between px-4 py-2 border-b border-white/[0.08]">
+                          <span className="text-xs font-semibold text-white">Notifications</span>
                           {unreadNotifications.length > 0 && (
                             <button
                               onClick={() => demoStore.markAllNotificationsAsRead(user.id)}
@@ -509,9 +509,9 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                             </button>
                           )}
                         </div>
-                        <div className="max-h-72 overflow-y-auto divide-y divide-[#1C1C1C]">
+                        <div className="max-h-72 overflow-y-auto divide-y divide-white/[0.06]">
                           {state.notifications.filter((n) => n.recipient_id === user?.id).length === 0 ? (
-                            <div className="p-4 text-center text-xs text-[#A1A1AA]">No notifications yet.</div>
+                            <div className="p-4 text-center text-xs text-[#71717A]">No notifications yet.</div>
                           ) : (
                             state.notifications
                               .filter((n) => n.recipient_id === user?.id)
@@ -523,8 +523,8 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                                     demoStore.markNotificationAsRead(n.id);
                                     setIsNotifOpen(false);
                                   }}
-                                  className={`p-3 text-xs hover:bg-[#141414] cursor-pointer ${
-                                    !n.read_at ? 'bg-[#141414]/80 border-l-2 border-[#C7FF4A]' : ''
+                                  className={`p-3 text-xs hover:bg-white/[0.04] cursor-pointer ${
+                                    !n.read_at ? 'bg-white/[0.03] border-l-2 border-[#C7FF4A]' : ''
                                   }`}
                                 >
                                   <div className="font-semibold text-white mb-0.5">{n.title}</div>
@@ -542,7 +542,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                   <button
                     type="button"
                     onClick={() => setIsProfileOpen(!isProfileOpen)}
-                    className="flex items-center gap-2 p-1 pr-2 rounded-xl bg-[#0C0C0C] hover:bg-[#141414] border border-[#262626] transition-all cursor-pointer"
+                    className="flex items-center gap-2 p-1 pr-2.5 rounded-lg bg-[#111114] hover:bg-[#18181C] border border-white/[0.08] transition-colors cursor-pointer"
                   >
                     <img
                       src={
@@ -550,20 +550,20 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                         'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'
                       }
                       alt={profile?.full_name || 'User'}
-                      className="w-7 h-7 rounded-lg object-cover border border-[#262626]"
+                      className="w-6 h-6 rounded-md object-cover border border-white/[0.1]"
                     />
-                    <span className="hidden sm:block text-xs font-semibold text-white max-w-[110px] truncate">
+                    <span className="hidden sm:block text-xs font-medium text-white max-w-[110px] truncate">
                       {profile?.full_name?.split(' ')[0] || 'Account'}
                     </span>
-                    <ChevronDown className="w-3.5 h-3.5 text-[#A1A1AA]" />
+                    <ChevronDown className="w-3.5 h-3.5 text-[#71717A]" />
                   </button>
                   {isProfileOpen && (
                     <>
                       <div className="fixed inset-0 z-40" onClick={() => setIsProfileOpen(false)} />
-                      <div className="absolute right-0 mt-2 w-60 bg-[#0C0C0C] rounded-2xl shadow-2xl border border-[#262626] py-2 z-50">
-                        <div className="px-4 py-2.5 border-b border-[#262626]">
-                          <p className="text-xs font-bold text-white truncate">{profile?.full_name}</p>
-                          <p className="text-[11px] text-[#A1A1AA] truncate font-mono">{profile?.email}</p>
+                      <div className="absolute right-0 mt-2 w-60 bg-[#111114] rounded-xl shadow-2xl border border-white/[0.1] py-2 z-50">
+                        <div className="px-4 py-2.5 border-b border-white/[0.08]">
+                          <p className="text-xs font-semibold text-white truncate">{profile?.full_name}</p>
+                          <p className="text-[11px] text-[#71717A] truncate font-mono">{profile?.email}</p>
                         </div>
                         <div className="py-1 text-xs">
                           <Link

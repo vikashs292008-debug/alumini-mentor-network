@@ -27,21 +27,21 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseClasses =
-      'inline-flex items-center justify-center font-semibold rounded-xl transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#C7FF4A]/40 disabled:opacity-50 disabled:pointer-events-none select-none cursor-pointer';
+      'inline-flex items-center justify-center font-medium rounded-lg transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-[#C7FF4A]/40 disabled:opacity-50 disabled:pointer-events-none select-none cursor-pointer tracking-[-0.01em]';
 
     const variants = {
       primary:
-        'bg-[#C7FF4A] text-[#050505] hover:bg-[#b8f53a] shadow-[0_0_20px_rgba(199,255,74,0.18)] active:scale-[0.98]',
+        'bg-[#C7FF4A] text-[#09090B] hover:bg-[#d2ff6e] font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_2px_10px_rgba(199,255,74,0.16)] active:scale-[0.98]',
       secondary:
-        'bg-[#1C1C1C] text-[#F5F5F5] border border-[#262626] hover:bg-[#262626] hover:border-[#C7FF4A]/40 hover:text-white',
+        'bg-[#18181C] text-[#FAFAFA] border border-white/[0.1] hover:bg-[#222228] hover:border-white/[0.18] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]',
       outline:
-        'border border-[#262626] bg-[#141414] text-[#F5F5F5] hover:bg-[#1C1C1C] hover:border-[#C7FF4A]/50 hover:text-[#C7FF4A]',
+        'border border-white/[0.1] bg-[#111114] text-[#E4E4E7] hover:bg-[#18181C] hover:border-white/[0.2] hover:text-white',
       danger:
-        'bg-red-500/15 text-red-400 border border-red-500/30 hover:bg-red-500/25 hover:text-red-300',
+        'bg-rose-500/12 text-rose-400 border border-rose-500/25 hover:bg-rose-500/20 hover:text-rose-300',
       ghost:
-        'text-[#A1A1AA] hover:bg-[#141414] hover:text-white',
+        'text-[#A1A1AA] hover:bg-white/[0.06] hover:text-white',
       link:
-        'text-[#C7FF4A] hover:text-[#b8f53a] underline-offset-4 hover:underline p-0 h-auto',
+        'text-[#C7FF4A] hover:text-[#d2ff6e] underline-offset-4 hover:underline p-0 h-auto',
     };
 
     const sizes = {

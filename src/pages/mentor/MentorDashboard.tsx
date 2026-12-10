@@ -356,27 +356,26 @@ export const MentorDashboard: React.FC = () => {
   const activeMenteesCount = incomingRequests.filter((r) => r.status === 'accepted').length;
 
   return (
-    <div className="min-h-screen bg-[#050505] text-[#F5F5F5] py-6 sm:py-8 selection:bg-[#C7FF4A] selection:text-[#050505]">
+    <div className="min-h-screen bg-[#09090B] text-[#FAFAFA] py-6 sm:py-8 selection:bg-[#C7FF4A] selection:text-[#09090B]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-        {/* Unified Luxury-Tech Mentor Header */}
-        <div className="bg-[#0C0C0C] rounded-2xl border border-[#262626] p-6 sm:p-8 shadow-xl relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#8B5CF6]/70 to-transparent" />
+        {/* Precision Studio Mentor Header */}
+        <div className="surface-panel rounded-xl p-6 sm:p-7">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="flex items-start gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#7C3AED]/25 to-[#06B6D4]/20 border border-[#8B5CF6]/40 flex items-center justify-center font-bold text-xl text-[#C7FF4A] shrink-0">
+              <div className="w-12 h-12 rounded-xl bg-[#C7FF4A] text-[#09090B] flex items-center justify-center font-bold text-lg shrink-0 font-display">
                 {profile?.full_name?.charAt(0) || 'M'}
               </div>
-              <div className="space-y-1.5">
+              <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#141414] border border-[#8B5CF6]/40 text-[10px] font-mono font-bold uppercase tracking-wider text-[#C4B5FD]">
-                    <ShieldCheck className="w-3 h-3 text-[#C7FF4A]" />
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-white/[0.05] border border-white/[0.08] text-[10px] font-medium uppercase tracking-wider text-[#D4D4D8]">
+                    <span className={`w-1.5 h-1.5 rounded-full ${mentorProfile?.verification_status === 'approved' ? 'bg-[#C7FF4A]' : 'bg-amber-400'}`} />
                     {mentorProfile?.verification_status === 'approved'
-                      ? 'Verified Alumni Mentor Hub'
+                      ? 'Verified Alumni Mentor'
                       : 'Pending Admin Verification'}
                   </span>
                 </div>
-                <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-                  Welcome back, {profile?.full_name || 'Alumni Mentor'}
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight font-display">
+                  {profile?.full_name || 'Alumni Mentor'}
                 </h1>
                 <p className="text-xs font-mono text-[#A1A1AA]">
                   <span className="text-[#C7FF4A] font-semibold">
@@ -388,11 +387,11 @@ export const MentorDashboard: React.FC = () => {
             </div>
 
             {/* Quick Action Controls */}
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => setIsAddStudentModalOpen(true)}
-                className="px-3.5 py-2 rounded-xl bg-[#C7FF4A] hover:bg-[#b8f53a] text-[#050505] text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="px-3.5 py-2 rounded-lg bg-[#C7FF4A] hover:bg-[#d2ff6e] text-[#09090B] text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <UserPlus className="w-4 h-4" />
                 <span>Add Student</span>
@@ -400,31 +399,31 @@ export const MentorDashboard: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsCreateProgramModalOpen(true)}
-                className="px-3.5 py-2 rounded-xl bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="px-3.5 py-2 rounded-lg bg-[#18181C] hover:bg-[#222228] border border-white/[0.12] text-white text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
               >
-                <Megaphone className="w-4 h-4" />
+                <Megaphone className="w-4 h-4 text-[#C7FF4A]" />
                 <span>Create Program / Post</span>
               </button>
               <Link
                 to="/consultation-room"
-                className="px-3.5 py-2 rounded-xl bg-[#141414] hover:bg-[#1C1C1C] border border-[#262626] text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                className="px-3.5 py-2 rounded-lg bg-[#18181C] hover:bg-[#222228] border border-white/[0.08] text-[#D4D4D8] hover:text-white text-xs font-medium flex items-center gap-1.5 transition-colors"
               >
-                <Video className="w-4 h-4 text-[#22D3EE]" />
-                <span>Consultation Room</span>
+                <Video className="w-4 h-4" />
+                <span>Video Room</span>
               </Link>
               <button
                 type="button"
                 onClick={() => window.dispatchEvent(new CustomEvent('alumniconnect:open-copilot'))}
-                className="px-3.5 py-2 rounded-xl bg-[#141414] hover:bg-[#1C1C1C] border border-[#8B5CF6]/40 text-xs font-semibold text-[#C4B5FD] flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="px-3.5 py-2 rounded-lg bg-[#18181C] hover:bg-[#222228] border border-white/[0.08] text-xs font-medium text-[#D4D4D8] hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Sparkles className="w-4 h-4 text-[#C7FF4A]" />
-                <span>Mentor Copilot</span>
+                <span>AI Copilot</span>
               </button>
               <Link
                 to="/referrals"
-                className="px-3.5 py-2 rounded-xl bg-[#141414] hover:bg-[#1C1C1C] border border-[#262626] text-xs font-semibold text-white flex items-center gap-1.5 transition-colors"
+                className="px-3.5 py-2 rounded-lg bg-[#18181C] hover:bg-[#222228] border border-white/[0.08] text-xs font-medium text-[#D4D4D8] hover:text-white flex items-center gap-1.5 transition-colors"
               >
-                <Award className="w-4 h-4 text-[#22D3EE]" />
+                <Award className="w-4 h-4" />
                 <span>Post Referral</span>
               </Link>
             </div>

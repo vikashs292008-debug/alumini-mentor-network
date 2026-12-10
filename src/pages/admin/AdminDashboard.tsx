@@ -338,19 +338,18 @@ export const AdminDashboard: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#050505] py-8">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        {/* Admin Header */}
-        <div className="bg-[#0C0C0C] rounded-2xl border border-[#262626] p-6 sm:p-8 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-4 relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#22D3EE]/70 to-transparent" />
+    <div className="min-h-screen bg-[#09090B] py-6 sm:py-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        {/* Precision Studio Admin Header */}
+        <div className="surface-panel rounded-xl p-6 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#22D3EE]/10 border border-[#22D3EE]/30 text-[#22D3EE] text-xs font-mono font-semibold mb-2">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#22D3EE]" />
-              <span>Administrative Control Center</span>
+            <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-md bg-white/[0.05] border border-white/[0.08] text-[#D4D4D8] text-[11px] font-medium mb-2">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#C7FF4A]" />
+              <span>Administration</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">AlumniConnect Governance</h1>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight font-display">Governance Control Center</h1>
             <p className="text-xs text-[#A1A1AA] font-mono mt-1">
-              Least-privilege ASIP supervision, alumni verifications, content moderation, and platform telemetry.
+              User provisioning, mentor approvals, job moderation, password resets, and passkey management.
             </p>
           </div>
 
@@ -375,7 +374,7 @@ export const AdminDashboard: React.FC = () => {
               <Button
                 size="sm"
                 variant="outline"
-                leftIcon={<Lock className="w-4 h-4 text-[#C4B5FD]" />}
+                leftIcon={<Lock className="w-4 h-4" />}
                 onClick={() =>
                   openPasswordModal({
                     id: user.id,
@@ -390,7 +389,7 @@ export const AdminDashboard: React.FC = () => {
             <Button
               size="sm"
               variant="outline"
-              leftIcon={<KeyRound className="w-4 h-4 text-[#22D3EE]" />}
+              leftIcon={<KeyRound className="w-4 h-4" />}
               onClick={() => setIsPasskeyModalOpen(true)}
             >
               Portal Passkeys
@@ -398,7 +397,7 @@ export const AdminDashboard: React.FC = () => {
             <Button
               size="sm"
               variant="outline"
-              leftIcon={<Download className="w-4 h-4 text-[#A1A1AA]" />}
+              leftIcon={<Download className="w-4 h-4" />}
               onClick={handleExportCSV}
             >
               Export CSV
@@ -407,29 +406,29 @@ export const AdminDashboard: React.FC = () => {
         </div>
 
         {/* High-level Metric Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-[#0C0C0C] p-5 rounded-xl border border-[#262626] hover:border-[#8B5CF6]/40 transition-colors">
-            <span className="text-xs text-[#A1A1AA] font-mono font-semibold uppercase tracking-wider">Students</span>
-            <p className="text-2xl font-extrabold text-white mt-1">{totalStudents}</p>
-            <span className="text-[11px] text-emerald-400 font-medium">Active undergraduate cohort</span>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div className="bg-[#111114] p-4 rounded-xl border border-white/[0.08] hover:border-white/[0.16] transition-colors">
+            <span className="text-[11px] text-[#A1A1AA] font-medium uppercase tracking-wider">Students</span>
+            <p className="text-2xl font-bold text-white mt-1 tabular-nums font-display">{totalStudents}</p>
+            <span className="text-[11px] text-[#71717A]">Registered cohort</span>
           </div>
 
-          <div className="bg-[#0C0C0C] p-5 rounded-xl border border-[#262626] hover:border-[#C7FF4A]/40 transition-colors">
-            <span className="text-xs text-[#A1A1AA] font-mono font-semibold uppercase tracking-wider">Verified Mentors</span>
-            <p className="text-2xl font-extrabold text-[#C7FF4A] mt-1">{verifiedMentorsCount}</p>
-            <span className="text-[11px] text-[#C7FF4A] font-medium">{pendingMentors.length} pending review</span>
+          <div className="bg-[#111114] p-4 rounded-xl border border-white/[0.08] hover:border-white/[0.16] transition-colors">
+            <span className="text-[11px] text-[#A1A1AA] font-medium uppercase tracking-wider">Verified Mentors</span>
+            <p className="text-2xl font-bold text-[#C7FF4A] mt-1 tabular-nums font-display">{verifiedMentorsCount}</p>
+            <span className="text-[11px] text-[#71717A]">{pendingMentors.length} pending review</span>
           </div>
 
-          <div className="bg-[#0C0C0C] p-5 rounded-xl border border-[#262626] hover:border-emerald-500/40 transition-colors">
-            <span className="text-xs text-[#A1A1AA] font-mono font-semibold uppercase tracking-wider">Sessions Conducted</span>
-            <p className="text-2xl font-extrabold text-emerald-400 mt-1">{totalSessionsCompleted}</p>
-            <span className="text-[11px] text-[#71717A] font-medium">100% verified database entries</span>
+          <div className="bg-[#111114] p-4 rounded-xl border border-white/[0.08] hover:border-white/[0.16] transition-colors">
+            <span className="text-[11px] text-[#A1A1AA] font-medium uppercase tracking-wider">Sessions Held</span>
+            <p className="text-2xl font-bold text-emerald-400 mt-1 tabular-nums font-display">{totalSessionsCompleted}</p>
+            <span className="text-[11px] text-[#71717A]">Verified mentoring calls</span>
           </div>
 
-          <div className="bg-[#0C0C0C] p-5 rounded-xl border border-[#262626] hover:border-[#8B5CF6]/40 transition-colors">
-            <span className="text-xs text-[#A1A1AA] font-mono font-semibold uppercase tracking-wider">Active Jobs</span>
-            <p className="text-2xl font-extrabold text-[#C4B5FD] mt-1">{totalOpportunities}</p>
-            <span className="text-[11px] text-[#22D3EE] font-medium">{pendingOpportunities.length} pending moderation</span>
+          <div className="bg-[#111114] p-4 rounded-xl border border-white/[0.08] hover:border-white/[0.16] transition-colors">
+            <span className="text-[11px] text-[#A1A1AA] font-medium uppercase tracking-wider">Active Jobs</span>
+            <p className="text-2xl font-bold text-white mt-1 tabular-nums font-display">{totalOpportunities}</p>
+            <span className="text-[11px] text-[#71717A]">{pendingOpportunities.length} pending moderation</span>
           </div>
         </div>
 

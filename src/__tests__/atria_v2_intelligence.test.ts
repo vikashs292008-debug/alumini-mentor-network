@@ -215,4 +215,101 @@ describe('Atria Community 2.0 Core Intelligence, Security & Workflow Suite', () 
     demoStore.updateReportStatus(report.id, 'resolved');
     expect(demoStore.getContentReports()[0].status).toBe('resolved');
   });
+
+  it('enforces HMAC-signed 6-digit 2FA OTP challenge dispatch and single-use verification', async () => {
+    const { handleSend2faOtp, handleVerify2faOtp } = await import('../../server/atriaBackend.mjs');
+
+    // Without email providers, dispatch fails explicitly instead of faking success
+    const noMailer = await handleSend2faOtp(
+      { headers: {} },
+      { email: 'student@atria.edu', purpose: 'signup' },
+      { ADMIN_PASSKEY: 'TestAdminSecret123' }
+    );
+    expect(noMailer.status).toBe(503);
+    expect(noMailer.data.sent).toBe(false);
+
+    // Reject unauthenticated OTP dispatch when Supabase Auth is configured
+    const unauth = await handleSend2faOtp(
+      { headers: {} },
+      { email: 'student@atria.edu', purpose: 'login' },
+      {
+        VITE_SUPABASE_URL: 'https://demo.supabase.co',
+        VITE_SUPABASE_PUBLISHABLE_KEY: 'anon-key',
+      }
+    );
+    expect(unauth.status).toBe(401);
+
+    // Intercept Resend API call cleanly to extract dispatched 6-digit code and test verification + single-use replay guard
+    let sentHtml = '';
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (async (_url: any, init: any) => {
+      const parsed = JSON.parse(init?.body || '{}');
+      sentHtml = parsed.html || '';
+      return new Response(JSON.stringify({ id: 'msg_test_2fa' }), { status: 200 });
+    }) as any;
+
+    try {
+      const mockEnv = {
+        RESEND_API_KEY: 're_test_key',
+        RESEND_FROM_EMAIL: 'onboarding@resend.dev',
+        ADMIN_PASSKEY: 'TestAdminSecret123',
+      };
+      const sendRes = await handleSend2faOtp(
+        { headers: {} },
+        { email: 'student@atria.edu', purpose: 'login' },
+        mockEnv
+      );
+      expect(sendRes.status).toBe(200);
+      expect(sendRes.data.sent).toBe(true);
+      expect(typeof sendRes.data.challengeToken).toBe('string');
+
+      const codeMatch = sentHtml.match(/>(\d{6})</);
+      expect(codeMatch).not.toBeNull();
+      const otpCode = codeMatch![1];
+
+      // Wrong code rejected
+      const wrongRes = await handleVerify2faOtp(
+        { headers: {} },
+        {
+          email: 'student@atria.edu',
+          otp: otpCode === '000000' ? '111111' : '000000',
+          challengeToken: sendRes.data.challengeToken,
+          purpose: 'login',
+        },
+        mockEnv
+      );
+      expect(wrongRes.status).toBe(403);
+      expect(wrongRes.data.verified).toBe(false);
+
+      // Valid code accepted once
+      const okRes = await handleVerify2faOtp(
+        { headers: {} },
+        {
+          email: 'student@atria.edu',
+          otp: otpCode,
+          challengeToken: sendRes.data.challengeToken,
+          purpose: 'login',
+        },
+        mockEnv
+      );
+      expect(okRes.status).toBe(200);
+      expect(okRes.data.verified).toBe(true);
+
+      // Replay rejected
+      const replayRes = await handleVerify2faOtp(
+        { headers: {} },
+        {
+          email: 'student@atria.edu',
+          otp: otpCode,
+          challengeToken: sendRes.data.challengeToken,
+          purpose: 'login',
+        },
+        mockEnv
+      );
+      expect(replayRes.status).toBe(403);
+      expect(replayRes.data.verified).toBe(false);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
 });

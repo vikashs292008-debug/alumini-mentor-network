@@ -21,3 +21,13 @@ export function handleAiTask(
   body: Record<string, unknown>,
   env?: Record<string, string | undefined>
 ): Promise<{ status: number; data: Record<string, unknown> }>;
+export function handleSend2faOtp(
+  req: any,
+  body: Record<string, unknown>,
+  env?: Record<string, string | undefined>
+): Promise<{ status: number; data: Record<string, unknown> }>;
+export function handleVerify2faOtp(
+  req: any,
+  body: Record<string, unknown>,
+  env?: Record<string, string | undefined>
+): Promise<{ status: number; data: Record<string, unknown> }>;

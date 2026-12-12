@@ -861,3 +861,139 @@ export async function handleAiTask(task, body, env = process.env) {
 
   return { status: 400, data: { error: `Unknown AI task "${cleanTask}".` } };
 }
+
+// ============================================================================
+// TWO-FACTOR / EMAIL 6-DIGIT OTP CHALLENGE (STATELESS HMAC + GMAIL/RESEND SMTP)
+// ============================================================================
+const spentOtpChallenges = new Map();
+const otpAttemptCounts = new Map();
+
+function getOtpSigningKey(cfg) {
+  const material = [
+    cfg.gmailAppPass,
+    cfg.resendApiKey,
+    cfg.adminPasskey,
+    cfg.mentorPasskey,
+    cfg.supabaseAnonKey,
+    'atria-community-v2-otp',
+  ]
+    .filter(Boolean)
+    .join('|');
+  return crypto.createHash('sha256').update(material).digest();
+}
+
+function signOtpChallenge(email, purpose, expiresAt, code, key) {
+  return crypto
+    .createHmac('sha256', key)
+    .update(`${email}|${purpose}|${expiresAt}|${code}`)
+    .digest('hex');
+}
+
+export async function handleSend2faOtp(req, body, env = process.env) {
+  const cfg = getConfig(env);
+  const cleanEmail = String(body?.email || '').trim().toLowerCase();
+  const purpose = String(body?.purpose || 'login').toLowerCase() === 'signup' ? 'signup' : 'login';
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    return { status: 400, data: { sent: false, error: 'Valid email address is required.' } };
+  }
+
+  // When Supabase Auth is active, require a valid caller JWT matching the requested email
+  if (cfg.supabaseConfigured) {
+    const authHeader = req?.headers?.authorization;
+    const jwtUser = await verifySupabaseJwt(authHeader, cfg);
+    if (!jwtUser) {
+      return { status: 401, data: { sent: false, error: 'Authenticated session required for OTP dispatch.' } };
+    }
+    if (String(jwtUser.email || '').toLowerCase() !== cleanEmail) {
+      return { status: 403, data: { sent: false, error: 'OTP email mismatch with authenticated user.' } };
+    }
+  }
+
+  const code = String(crypto.randomInt(100000, 1000000));
+  const expiresAt = Date.now() + 10 * 60 * 1000;
+  const key = getOtpSigningKey(cfg);
+  const sig = signOtpChallenge(cleanEmail, purpose, expiresAt, code, key);
+  const challengeToken = `${expiresAt}.${sig}`;
+
+  const actionLabel =
+    purpose === 'signup'
+      ? 'Verify your email address & activate your account'
+      : 'Complete your 2FA sign-in verification';
+  const subject = `${code} — Atria Community 2.0 Verification Code`;
+  const html = `
+    <div style="font-family:Inter,Arial,sans-serif;max-width:540px;margin:0 auto;padding:24px;background:#09090B;color:#F5F5F5;border:1px solid #27272A;border-radius:14px;">
+      <h2 style="color:#C7FF4A;margin:0 0 8px;">Atria Community 2.0</h2>
+      <p style="color:#A1A1AA;font-size:14px;margin:0 0 18px;">${actionLabel} using the 6-digit security code below (valid for 10 minutes):</p>
+      <div style="background:#141414;border:1px solid #C7FF4A;border-radius:12px;padding:18px;text-align:center;margin:0 0 18px;">
+        <span style="font-family:'Courier New',monospace;font-size:32px;font-weight:800;letter-spacing:10px;color:#C7FF4A;">${code}</span>
+      </div>
+      <p style="color:#71717A;font-size:12px;margin:0;">If you did not request this code, ignore this message. Do not share this code with anyone.</p>
+    </div>
+  `;
+
+  const mailRes = await handleSendEmail(req, { to: cleanEmail, subject, html }, env);
+  if (mailRes.status !== 200) {
+    return {
+      status: mailRes.status,
+      data: {
+        sent: false,
+        error: mailRes.data?.error || 'Could not dispatch 6-digit verification email.',
+      },
+    };
+  }
+
+  return {
+    status: 200,
+    data: {
+      sent: true,
+      challengeToken,
+      expiresAt,
+      provider: mailRes.data?.provider,
+    },
+  };
+}
+
+export async function handleVerify2faOtp(req, body, env = process.env) {
+  const cfg = getConfig(env);
+  const cleanEmail = String(body?.email || '').trim().toLowerCase();
+  const otp = String(body?.otp || '').trim();
+  const challengeToken = String(body?.challengeToken || '').trim();
+  const purpose = String(body?.purpose || 'login').toLowerCase() === 'signup' ? 'signup' : 'login';
+
+  if (!cleanEmail || !/^\d{6}$/.test(otp) || !challengeToken.includes('.')) {
+    return { status: 400, data: { verified: false, error: 'Valid email, 6-digit code, and challenge token are required.' } };
+  }
+
+  if (spentOtpChallenges.size > 1000) {
+    const now = Date.now();
+    for (const [tok, exp] of spentOtpChallenges.entries()) {
+      if (exp < now) spentOtpChallenges.delete(tok);
+    }
+  }
+  if (spentOtpChallenges.has(challengeToken)) {
+    return { status: 403, data: { verified: false, error: 'This verification code has already been used.' } };
+  }
+
+  const [expStr, suppliedSig] = challengeToken.split('.', 2);
+  const expiresAt = Number(expStr);
+  if (!Number.isFinite(expiresAt) || Date.now() > expiresAt) {
+    return { status: 403, data: { verified: false, error: 'Verification code has expired. Please request a new code.' } };
+  }
+
+  const attempts = otpAttemptCounts.get(challengeToken) || 0;
+  if (attempts >= 5) {
+    return { status: 429, data: { verified: false, error: 'Too many failed verification attempts. Request a new code.' } };
+  }
+
+  const key = getOtpSigningKey(cfg);
+  const expectedSig = signOtpChallenge(cleanEmail, purpose, expiresAt, otp, key);
+  if (!safeEqual(expectedSig, suppliedSig)) {
+    otpAttemptCounts.set(challengeToken, attempts + 1);
+    return { status: 403, data: { verified: false, error: 'Invalid 6-digit verification code. Please try again.' } };
+  }
+
+  otpAttemptCounts.delete(challengeToken);
+  spentOtpChallenges.set(challengeToken, expiresAt);
+  return { status: 200, data: { verified: true, email: cleanEmail, purpose } };
+}

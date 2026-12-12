@@ -7,8 +7,10 @@ import {
   getClientIp,
   getHealthPayload,
   handleAiTask,
+  handleSend2faOtp,
   handleSendEmail,
   handleUpdatePortalCredentials,
+  handleVerify2faOtp,
   handleVerifyPortalPasskey,
 } from './server/atriaBackend.mjs';
 
@@ -59,12 +61,26 @@ function backendServicesPlugin(env: Record<string, string>): Plugin {
             return sendJson(res, 400, { error: 'Invalid or oversized JSON body.' });
           }
 
-          if (url === '/api/verify-portal-passkey' || (url === '/api/auth-portal' && rawUrl.includes('verify'))) {
+          if (url === '/api/auth-portal') {
+            const queryAction = new URLSearchParams(rawUrl.split('?')[1] || '').get('action') || body.action || 'verify';
+            const act = String(queryAction).toLowerCase();
+            const result =
+              act === 'update' || act === 'update-credentials'
+                ? await handleUpdatePortalCredentials(req, body, env)
+                : act === 'send-otp'
+                ? await handleSend2faOtp(req, body, env)
+                : act === 'verify-otp'
+                ? await handleVerify2faOtp(req, body, env)
+                : await handleVerifyPortalPasskey(req, body, env);
+            return sendJson(res, result.status, result.data);
+          }
+
+          if (url === '/api/verify-portal-passkey') {
             const result = await handleVerifyPortalPasskey(req, body, env);
             return sendJson(res, result.status, result.data);
           }
 
-          if (url === '/api/update-portal-credentials' || (url === '/api/auth-portal' && rawUrl.includes('update'))) {
+          if (url === '/api/update-portal-credentials') {
             const result = await handleUpdatePortalCredentials(req, body, env);
             return sendJson(res, result.status, result.data);
           }

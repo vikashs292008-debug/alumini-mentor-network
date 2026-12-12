@@ -270,6 +270,54 @@ class BackendApiClient {
     }
   }
 
+  async send2faOtp(
+    email: string,
+    purpose: 'signup' | 'login' = 'login',
+    accessToken?: string
+  ): Promise<{ sent: boolean; challengeToken?: string; expiresAt?: number; provider?: string; error?: string }> {
+    try {
+      const headers = await getAuthHeaders();
+      if (accessToken) headers['Authorization'] = `Bearer ${accessToken}`;
+      const res = await fetch('/api/auth-portal?action=send-otp', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ email, purpose }),
+        signal: AbortSignal.timeout(12_000),
+      });
+      const data = await res.json().catch(() => ({}));
+      return {
+        sent: res.ok && Boolean(data.sent),
+        challengeToken: data.challengeToken,
+        expiresAt: data.expiresAt,
+        provider: data.provider,
+        error: data.error,
+      };
+    } catch {
+      return { sent: false, error: '2FA email service unreachable.' };
+    }
+  }
+
+  async verify2faOtp(
+    email: string,
+    otp: string,
+    challengeToken: string,
+    purpose: 'signup' | 'login' = 'login'
+  ): Promise<{ verified: boolean; error?: string }> {
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch('/api/auth-portal?action=verify-otp', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ email, otp, challengeToken, purpose }),
+        signal: AbortSignal.timeout(8_000),
+      });
+      const data = await res.json().catch(() => ({}));
+      return { verified: res.ok && Boolean(data.verified), error: data.error };
+    } catch {
+      return { verified: false, error: 'Unable to reach 2FA verification service.' };
+    }
+  }
+
   async verifyPortalPasskey(
     role: 'mentor' | 'admin',
     passkey: string

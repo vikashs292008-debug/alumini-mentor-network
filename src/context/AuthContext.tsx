@@ -5,7 +5,7 @@
 // during offline evaluation or Vitest test runs.
 // ============================================================================
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { Profile, MentorProfile, UserRole } from '../types/database';
 import { demoStore } from '../services/demoStore';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
@@ -61,6 +61,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [authMode, setAuthMode] = useState<'supabase' | 'sandbox'>(
     isSupabaseConfigured && !isTestEnv ? 'supabase' : 'sandbox'
   );
+  const otpGateActiveRef = useRef(false);
+  const pending2faRef = useRef<{
+    email: string;
+    userId: string;
+    challengeToken: string;
+    purpose: 'signup' | 'login';
+    role?: UserRole;
+  } | null>(null);
 
   const loadSupabaseProfile = useCallback(async (userId: string): Promise<Profile | null> => {
     try {
@@ -140,6 +148,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (isSupabaseConfigured && !isTestEnv) {
         try {
           const { data } = await supabase.auth.getSession();
+          const pendingUid = sessionStorage.getItem('atria_2fa_pending_uid');
+          if (data?.session?.user && pendingUid && pendingUid === data.session.user.id) {
+            if (mounted) {
+              setProfile(null);
+              setMentorProfile(null);
+              setIsLoading(false);
+            }
+            return;
+          }
           if (data?.session?.user && mounted) {
             const loaded = await loadSupabaseProfile(data.session.user.id);
             if (loaded) {
@@ -170,10 +187,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const { data } = supabase.auth.onAuthStateChange((event, session) => {
         if (!mounted) return;
         if (event === 'SIGNED_OUT') {
+          otpGateActiveRef.current = false;
+          pending2faRef.current = null;
           sessionStorage.removeItem('alumniconnect_active_user');
+          sessionStorage.removeItem('atria_2fa_pending_uid');
           setProfile(null);
           setMentorProfile(null);
         } else if (session?.user && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED')) {
+          const pendingUid = sessionStorage.getItem('atria_2fa_pending_uid');
+          if (otpGateActiveRef.current || (pendingUid && pendingUid === session.user.id)) {
+            return;
+          }
           void loadSupabaseProfile(session.user.id);
         }
       });
@@ -233,6 +257,40 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
   };
 
+  const buildFallbackProfile = (
+    authUser: { id: string; user_metadata?: Record<string, any> },
+    cleanEmail: string,
+    roleHint?: UserRole
+  ): Profile => ({
+    id: authUser.id,
+    full_name: (authUser.user_metadata?.full_name as string) || cleanEmail.split('@')[0],
+    email: cleanEmail,
+    role: (roleHint || (authUser.user_metadata?.role === 'mentor' ? 'mentor' : 'student')) as UserRole,
+    institution: 'Atria Institute of Technology',
+    department: (authUser.user_metadata?.department as string) || 'Computer Science & Engineering',
+    graduation_year: Number(authUser.user_metadata?.graduation_year) || 2026,
+    profile_visibility: 'public',
+    profile_completion: 50,
+    account_status: 'active',
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  });
+
+  const completeSupabaseLogin = async (
+    authUser: { id: string; user_metadata?: Record<string, any> },
+    cleanEmail: string,
+    roleHint?: UserRole
+  ): Promise<UserRole> => {
+    const loaded = await loadSupabaseProfile(authUser.id);
+    if (loaded) return loaded.role;
+    const fallbackProfile = buildFallbackProfile(authUser, cleanEmail, roleHint);
+    demoStore.upsertExternalProfile(fallbackProfile, null);
+    setProfile(fallbackProfile);
+    setAuthMode('supabase');
+    sessionStorage.setItem('alumniconnect_active_user', fallbackProfile.id);
+    return fallbackProfile.role;
+  };
+
   const signIn = async (
     email: string,
     password?: string,
@@ -246,40 +304,40 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // 1. Primary path: Supabase Auth password authentication when configured
     if (isSupabaseConfigured && !isTestEnv) {
       try {
+        otpGateActiveRef.current = requireLoginOtp;
         const { data, error } = await supabase.auth.signInWithPassword({
           email: cleanEmail,
           password,
         });
 
-        if (!error && data?.user) {
-          const loaded = await loadSupabaseProfile(data.user.id);
-          if (loaded) {
-            if (demoStore.getUserPreferences(loaded.id).email_notifications !== false) {
-              notifyAuthEmail(cleanEmail, loaded.full_name, 'login', loaded.role);
+        if (!error && data?.user && data?.session) {
+          if (requireLoginOtp) {
+            sessionStorage.setItem('atria_2fa_pending_uid', data.user.id);
+            const otpRes = await backendApi.send2faOtp(cleanEmail, 'login', data.session.access_token);
+            if (otpRes.sent && otpRes.challengeToken) {
+              pending2faRef.current = {
+                email: cleanEmail,
+                userId: data.user.id,
+                challengeToken: otpRes.challengeToken,
+                purpose: 'login',
+                role: (data.user.user_metadata?.role as UserRole) || 'student',
+              };
+              setAuthMode('supabase');
+              return { requiresOtp: true, requires2fa: true };
             }
-            return { role: loaded.role };
           }
-          // Auth succeeded; create missing profile record if trigger didn't run yet
-          const fallbackProfile: Profile = {
-            id: data.user.id,
-            full_name: (data.user.user_metadata?.full_name as string) || cleanEmail.split('@')[0],
-            email: cleanEmail,
-            role: (data.user.user_metadata?.role === 'mentor' ? 'mentor' : 'student') as UserRole,
-            institution: 'Atria Institute of Technology',
-            department: (data.user.user_metadata?.department as string) || 'Computer Science & Engineering',
-            graduation_year: Number(data.user.user_metadata?.graduation_year) || 2026,
-            profile_visibility: 'public',
-            profile_completion: 50,
-            account_status: 'active',
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-          };
-          demoStore.upsertExternalProfile(fallbackProfile, null);
-          setProfile(fallbackProfile);
-          sessionStorage.setItem('alumniconnect_active_user', fallbackProfile.id);
-          notifyAuthEmail(cleanEmail, fallbackProfile.full_name, 'login', fallbackProfile.role);
-          return { role: fallbackProfile.role };
+
+          otpGateActiveRef.current = false;
+          sessionStorage.removeItem('atria_2fa_pending_uid');
+          const resolvedRole = await completeSupabaseLogin(data.user, cleanEmail);
+          if (demoStore.getUserPreferences(data.user.id).email_notifications !== false) {
+            const prof = demoStore.getProfile(data.user.id);
+            notifyAuthEmail(cleanEmail, prof?.full_name || cleanEmail.split('@')[0], 'login', resolvedRole);
+          }
+          return { role: resolvedRole };
         }
+
+        otpGateActiveRef.current = false;
 
         // Handle unconfirmed email error from Supabase Auth gracefully via OTP screen
         if (error && /email not confirmed/i.test(error.message)) {
@@ -307,6 +365,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           return { error: error.message };
         }
       } catch {
+        otpGateActiveRef.current = false;
         // Network unreachable: continue to sandbox mode fallback
       }
     }
@@ -345,6 +404,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     if (isSupabaseConfigured && !isTestEnv && data.role !== 'admin') {
       try {
+        otpGateActiveRef.current = true;
         const { data: authRes, error } = await supabase.auth.signUp({
           email: cleanEmail,
           password: data.password,
@@ -362,10 +422,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         });
 
         if (!error && authRes.user) {
-          // If email confirmation is disabled, session starts immediately
+          // Enforce real 6-digit email OTP verification via Gmail SMTP when Supabase starts an active session directly
           if (authRes.session) {
-            await loadSupabaseProfile(authRes.user.id);
+            sessionStorage.setItem('atria_2fa_pending_uid', authRes.user.id);
+            const otpRes = await backendApi.send2faOtp(cleanEmail, 'signup', authRes.session.access_token);
+            if (otpRes.sent && otpRes.challengeToken) {
+              pending2faRef.current = {
+                email: cleanEmail,
+                userId: authRes.user.id,
+                challengeToken: otpRes.challengeToken,
+                purpose: 'signup',
+                role: publicSafeRole,
+              };
+              setAuthMode('supabase');
+              return {
+                userId: authRes.user.id,
+                emailVerificationRequired: true,
+              };
+            }
+
+            otpGateActiveRef.current = false;
+            sessionStorage.removeItem('atria_2fa_pending_uid');
+            await completeSupabaseLogin(authRes.user, cleanEmail, publicSafeRole);
             notifyAuthEmail(cleanEmail, data.fullName, 'signup', publicSafeRole);
+          } else {
+            otpGateActiveRef.current = false;
           }
           return {
             userId: authRes.user.id,
@@ -373,10 +454,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           };
         }
 
+        otpGateActiveRef.current = false;
         if (error && !/fetch failed|network|failed to fetch/i.test(error.message)) {
           return { error: error.message };
         }
       } catch {
+        otpGateActiveRef.current = false;
         // Network unreachable: continue to local sandbox registration
       }
     }
@@ -394,6 +477,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     otp: string
   ): Promise<{ success: boolean; error?: string; role?: UserRole }> => {
     const cleanEmail = email.trim().toLowerCase();
+
+    const pending = pending2faRef.current;
+    if (isSupabaseConfigured && !isTestEnv && pending && pending.email === cleanEmail) {
+      const vRes = await backendApi.verify2faOtp(cleanEmail, otp.trim(), pending.challengeToken, pending.purpose);
+      if (!vRes.verified) {
+        return { success: false, error: vRes.error || 'Verification code is incorrect.' };
+      }
+
+      otpGateActiveRef.current = false;
+      pending2faRef.current = null;
+      sessionStorage.removeItem('atria_2fa_pending_uid');
+
+      const { data: sessionData } = await supabase.auth.getSession();
+      const authUser = sessionData?.session?.user || { id: pending.userId, user_metadata: {} };
+      const resolvedRole = await completeSupabaseLogin(authUser, cleanEmail, pending.role);
+      const prof = demoStore.getProfile(pending.userId);
+      notifyAuthEmail(
+        cleanEmail,
+        prof?.full_name || cleanEmail.split('@')[0],
+        pending.purpose,
+        resolvedRole
+      );
+      return { success: true, role: resolvedRole };
+    }
 
     if (isSupabaseConfigured && !isTestEnv && authMode === 'supabase') {
       try {
@@ -440,6 +547,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const resendOtp = async (email: string): Promise<{ success: boolean; error?: string; otp?: string }> => {
     const cleanEmail = email.trim().toLowerCase();
+    const pending = pending2faRef.current;
+    if (isSupabaseConfigured && !isTestEnv && pending && pending.email === cleanEmail) {
+      const otpRes = await backendApi.send2faOtp(cleanEmail, pending.purpose);
+      if (otpRes.sent && otpRes.challengeToken) {
+        pending.challengeToken = otpRes.challengeToken;
+        return { success: true };
+      }
+      return { success: false, error: otpRes.error || 'Could not resend verification code.' };
+    }
+
     if (isSupabaseConfigured && !isTestEnv && authMode === 'supabase') {
       try {
         const { error } = await supabase.auth.resend({ type: 'signup', email: cleanEmail });
@@ -455,6 +572,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const signOut = async () => {
+    otpGateActiveRef.current = false;
+    pending2faRef.current = null;
+    sessionStorage.removeItem('atria_2fa_pending_uid');
     if (isSupabaseConfigured && !isTestEnv) {
       await supabase.auth.signOut().catch(() => {});
     }

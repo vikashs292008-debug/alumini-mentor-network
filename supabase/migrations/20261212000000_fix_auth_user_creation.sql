@@ -3,7 +3,8 @@
 -- Migration: 20261212000000_fix_auth_user_creation.sql
 --
 -- FIXES:
---   1. "Database error saving new user" during Supabase Auth signUp() / Add User
+--   1. "23505: duplicate key value violates unique constraint profiles_email_key"
+--      during Supabase Auth signUp() / Add User ("Database error saving new user")
 --   2. "Database error loading user" when deleting legacy seeded auth.users rows
 --
 -- SAFETY GUARANTEES:
@@ -12,8 +13,19 @@
 --   * Idempotent: safe to run repeatedly in Supabase SQL Editor.
 -- ============================================================================
 
--- 1. Harden public.handle_new_user() trigger function with explicit search_path,
---    safe null/empty fallbacks, graduation_year bounds check, and ON CONFLICT guards.
+-- 1. Archive emails on any orphaned profiles (whose id no longer exists in auth.users)
+--    so legacy profiles_email_key constraints never block re-registration.
+UPDATE public.profiles p
+SET email = CASE
+        WHEN p.email IS NOT NULL AND p.email <> ''
+            THEN p.email || '.archived.' || LEFT(p.id::text, 8)
+        ELSE NULL
+    END,
+    updated_at = NOW()
+WHERE p.email IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM auth.users u WHERE u.id = p.id);
+
+-- 2. Harden public.handle_new_user() trigger function
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -26,16 +38,18 @@ DECLARE
     user_dept TEXT;
     user_inst TEXT;
     grad_yr INTEGER;
+    clean_email TEXT;
 BEGIN
     assigned_role := LOWER(COALESCE(NULLIF(TRIM(NEW.raw_user_meta_data->>'role'), ''), 'student'));
-    -- Prevent public signup from self-assigning admin privilege
     IF assigned_role NOT IN ('student', 'mentor') THEN
         assigned_role := 'student';
     END IF;
 
+    clean_email := NULLIF(TRIM(COALESCE(NEW.email, '')), '');
+
     user_name := COALESCE(
         NULLIF(TRIM(NEW.raw_user_meta_data->>'full_name'), ''),
-        NULLIF(split_part(COALESCE(NEW.email, ''), '@', 1), ''),
+        NULLIF(split_part(COALESCE(clean_email, ''), '@', 1), ''),
         'Atria Member'
     );
     user_dept := COALESCE(
@@ -57,31 +71,70 @@ BEGIN
         grad_yr := 2026;
     END IF;
 
-    INSERT INTO public.profiles (
-        id,
-        email,
-        full_name,
-        role,
-        institution,
-        department,
-        graduation_year,
-        profile_completion,
-        account_status
-    ) VALUES (
-        NEW.id,
-        NEW.email,
-        user_name,
-        assigned_role,
-        user_inst,
-        user_dept,
-        grad_yr,
-        CASE WHEN assigned_role = 'mentor' THEN 50 ELSE 40 END,
-        'active'
-    )
-    ON CONFLICT (id) DO UPDATE SET
-        email = COALESCE(EXCLUDED.email, public.profiles.email),
-        full_name = COALESCE(NULLIF(EXCLUDED.full_name, ''), public.profiles.full_name),
-        updated_at = NOW();
+    -- Release email from any orphaned profile row holding the same email safely
+    IF clean_email IS NOT NULL THEN
+        UPDATE public.profiles p
+        SET email = p.email || '.archived.' || LEFT(p.id::text, 8),
+            updated_at = NOW()
+        WHERE LOWER(p.email) = LOWER(clean_email)
+          AND p.id <> NEW.id
+          AND NOT EXISTS (SELECT 1 FROM auth.users u WHERE u.id = p.id);
+    END IF;
+
+    BEGIN
+        INSERT INTO public.profiles (
+            id,
+            email,
+            full_name,
+            role,
+            institution,
+            department,
+            graduation_year,
+            profile_completion,
+            account_status
+        ) VALUES (
+            NEW.id,
+            clean_email,
+            user_name,
+            assigned_role,
+            user_inst,
+            user_dept,
+            grad_yr,
+            CASE WHEN assigned_role = 'mentor' THEN 50 ELSE 40 END,
+            'active'
+        )
+        ON CONFLICT (id) DO UPDATE SET
+            email = COALESCE(EXCLUDED.email, public.profiles.email),
+            full_name = COALESCE(NULLIF(EXCLUDED.full_name, ''), public.profiles.full_name),
+            updated_at = NOW();
+    EXCEPTION WHEN unique_violation THEN
+        -- Fallback if a legacy profiles_email_key row still collides with an active email
+        INSERT INTO public.profiles (
+            id,
+            email,
+            full_name,
+            role,
+            institution,
+            department,
+            graduation_year,
+            profile_completion,
+            account_status
+        ) VALUES (
+            NEW.id,
+            CASE
+                WHEN clean_email IS NOT NULL THEN clean_email || '+' || LEFT(NEW.id::text, 8)
+                ELSE NULL
+            END,
+            user_name,
+            assigned_role,
+            user_inst,
+            user_dept,
+            grad_yr,
+            CASE WHEN assigned_role = 'mentor' THEN 50 ELSE 40 END,
+            'active'
+        )
+        ON CONFLICT (id) DO NOTHING;
+    END;
 
     IF assigned_role = 'mentor' THEN
         INSERT INTO public.mentor_profiles (
@@ -108,7 +161,6 @@ BEGIN
         ON CONFLICT (profile_id) DO NOTHING;
     END IF;
 
-    -- Backfill optional V2 identity tables safely without ever aborting signup
     IF to_regclass('public.user_roles') IS NOT NULL THEN
         BEGIN
             INSERT INTO public.user_roles (user_id, role_code)
@@ -133,13 +185,11 @@ BEGIN
 END;
 $$;
 
--- 2. Re-bind auth.users trigger cleanly
 DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
 CREATE TRIGGER on_auth_user_created
     AFTER INSERT ON auth.users
     FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
 
--- 3. Ensure Supabase Auth service role has schema & trigger execution permissions
 DO $$
 BEGIN
     IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'supabase_auth_admin') THEN
@@ -150,8 +200,6 @@ BEGIN
     END IF;
 END $$;
 
--- 4. Repair any NULL string token columns on legacy auth.users rows
---    (fixes "Database error loading user" when deleting/updating users in Auth Dashboard)
 DO $$
 DECLARE
     col_name TEXT;
@@ -181,8 +229,3 @@ BEGIN
         EXECUTE 'UPDATE auth.users SET ' || array_to_string(update_parts, ', ');
     END IF;
 END $$;
-
--- 5. Diagnostic check: list active triggers on auth.users
-SELECT trigger_name, action_timing, event_manipulation, action_statement
-FROM information_schema.triggers
-WHERE event_object_schema = 'auth' AND event_object_table = 'users';

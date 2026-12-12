@@ -109,7 +109,7 @@ class SupabaseService {
       const { error } = await supabase.from('profiles').upsert({
         id: profile.id,
         full_name: profile.full_name,
-        email: profile.email || '',
+        email: profile.email?.trim() || null,
         role: profile.role,
         avatar_path: profile.avatar_path || null,
         headline: profile.headline || null,

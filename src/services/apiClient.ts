@@ -250,6 +250,26 @@ class BackendApiClient {
     return await res.json();
   }
 
+  async sendEmail(params: {
+    to: string;
+    subject: string;
+    html: string;
+  }): Promise<{ sent: boolean; provider?: string; error?: string }> {
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch('/api/send-email', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(params),
+        signal: AbortSignal.timeout(10_000),
+      });
+      const data = await res.json().catch(() => ({}));
+      return { sent: res.ok, provider: data.provider, error: data.error };
+    } catch {
+      return { sent: false, error: 'Email service unreachable.' };
+    }
+  }
+
   async verifyPortalPasskey(
     role: 'mentor' | 'admin',
     passkey: string

@@ -10,6 +10,10 @@ import { Profile, MentorProfile, UserRole } from '../types/database';
 import { demoStore } from '../services/demoStore';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { supabaseService } from '../services/supabaseService';
+import { backendApi } from '../services/apiClient';
+
+const escapeEmailText = (v: string) =>
+  String(v || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] || c));
 
 interface AuthContextType {
   user: { id: string; email: string } | null;
@@ -195,6 +199,36 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [profile?.id, authMode]);
 
+  const notifyAuthEmail = (
+    to: string,
+    fullName: string,
+    eventType: 'signup' | 'login',
+    roleName: UserRole
+  ) => {
+    const safeName = escapeEmailText(fullName || 'Atria Member');
+    const safeRole = escapeEmailText(roleName === 'mentor' ? 'Alumni Mentor' : roleName === 'admin' ? 'Administrator' : 'Student');
+    const timestamp = escapeEmailText(new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }));
+    const isSignup = eventType === 'signup';
+    const subject = isSignup
+      ? 'Welcome to Atria Community 2.0 — Account Activated'
+      : 'Atria Community 2.0 — Sign-In Confirmation';
+    const html = `
+      <div style="font-family:Inter,Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;background:#09090B;color:#F5F5F5;border:1px solid #27272A;border-radius:14px;">
+        <h2 style="color:#C7FF4A;margin:0 0 12px;">Atria Community 2.0</h2>
+        <p style="margin:0 0 12px;color:#E4E4E7;">Hello <strong>${safeName}</strong>,</p>
+        <p style="margin:0 0 16px;color:#A1A1AA;">
+          ${
+            isSignup
+              ? `Your <strong>${safeRole}</strong> account has been activated and synchronized with Atria Community 2.0.`
+              : `A new sign-in to your <strong>${safeRole}</strong> account was completed at <strong>${timestamp} IST</strong>.`
+          }
+        </p>
+        <p style="font-size:12px;color:#71717A;margin:0;">Atria Institute of Technology — Alumni &amp; Mentorship Ecosystem</p>
+      </div>
+    `;
+    void backendApi.sendEmail({ to, subject, html });
+  };
+
   const signIn = async (
     email: string,
     password?: string,
@@ -216,6 +250,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (!error && data?.user) {
           const loaded = await loadSupabaseProfile(data.user.id);
           if (loaded) {
+            if (demoStore.getUserPreferences(loaded.id).email_notifications !== false) {
+              notifyAuthEmail(cleanEmail, loaded.full_name, 'login', loaded.role);
+            }
             return { role: loaded.role };
           }
           // Auth succeeded; create missing profile record if trigger didn't run yet
@@ -323,6 +360,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           // If email confirmation is disabled, session starts immediately
           if (authRes.session) {
             await loadSupabaseProfile(authRes.user.id);
+            notifyAuthEmail(cleanEmail, data.fullName, 'signup', publicSafeRole);
           }
           return {
             userId: authRes.user.id,

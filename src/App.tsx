@@ -72,6 +72,9 @@ export function App() {
                       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
                       {/* Module 1: Personalized Role Dashboards */}
+                      <Route path="/student" element={<Navigate to="/student/dashboard" replace />} />
+                      <Route path="/mentor" element={<Navigate to="/mentor/dashboard" replace />} />
+                      <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
                       <Route
                         path="/student/dashboard"
                         element={

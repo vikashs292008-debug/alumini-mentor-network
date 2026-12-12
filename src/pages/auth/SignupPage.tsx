@@ -102,7 +102,13 @@ export const SignupPage: React.FC = () => {
       setStep('success');
       toast.celebrate(`Welcome to Atria Community, ${fullName}! Your account is active.`);
       setTimeout(() => {
-        navigate(role === 'admin' ? '/admin' : role === 'mentor' ? '/mentor' : '/student');
+        navigate(
+          role === 'admin'
+            ? '/admin/dashboard'
+            : role === 'mentor'
+              ? '/mentor/dashboard'
+              : '/student/dashboard'
+        );
       }, 900);
     } else {
       setStep('otp');

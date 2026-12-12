@@ -226,7 +226,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         <p style="font-size:12px;color:#71717A;margin:0;">Atria Institute of Technology — Alumni &amp; Mentorship Ecosystem</p>
       </div>
     `;
-    void backendApi.sendEmail({ to, subject, html });
+    void backendApi.sendEmail({ to, subject, html }).then((res) => {
+      if (!res.sent) {
+        console.warn('[AuthContext] Email confirmation/alert not sent:', res.error);
+      }
+    });
   };
 
   const signIn = async (
@@ -273,6 +277,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           demoStore.upsertExternalProfile(fallbackProfile, null);
           setProfile(fallbackProfile);
           sessionStorage.setItem('alumniconnect_active_user', fallbackProfile.id);
+          notifyAuthEmail(cleanEmail, fallbackProfile.full_name, 'login', fallbackProfile.role);
           return { role: fallbackProfile.role };
         }
 

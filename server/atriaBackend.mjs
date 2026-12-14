@@ -89,7 +89,8 @@ export function getConfig(env = process.env) {
  * Verifies a Supabase Auth Bearer JWT via Supabase Auth /user endpoint
  * and optionally inspects the caller's role in public.profiles.
  */
-export async function verifySupabaseJwt(authHeader, cfg) {
+export async function verifySupabaseJwt(authHeader, cfg, options = {}) {
+  const { includeProfile = true } = options;
   if (!authHeader || !authHeader.startsWith('Bearer ') || !cfg.supabaseConfigured) {
     return null;
   }
@@ -102,30 +103,32 @@ export async function verifySupabaseJwt(authHeader, cfg) {
         apikey: cfg.supabaseAnonKey,
         Authorization: `Bearer ${token}`,
       },
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(10_000),
     });
     if (!userRes.ok) return null;
     const authUser = await userRes.json();
     if (!authUser?.id) return null;
 
     let profileRole = null;
-    try {
-      const profRes = await fetch(
-        `${cfg.supabaseUrl}/rest/v1/profiles?id=eq.${encodeURIComponent(authUser.id)}&select=id,role,account_status`,
-        {
-          headers: {
-            apikey: cfg.supabaseAnonKey,
-            Authorization: `Bearer ${token}`,
-          },
-          signal: AbortSignal.timeout(5000),
+    if (includeProfile) {
+      try {
+        const profRes = await fetch(
+          `${cfg.supabaseUrl}/rest/v1/profiles?id=eq.${encodeURIComponent(authUser.id)}&select=id,role,account_status`,
+          {
+            headers: {
+              apikey: cfg.supabaseAnonKey,
+              Authorization: `Bearer ${token}`,
+            },
+            signal: AbortSignal.timeout(10_000),
+          }
+        );
+        if (profRes.ok) {
+          const rows = await profRes.json();
+          profileRole = rows?.[0]?.role || null;
         }
-      );
-      if (profRes.ok) {
-        const rows = await profRes.json();
-        profileRole = rows?.[0]?.role || null;
+      } catch {
+        // ignore profile lookup issue
       }
-    } catch {
-      // ignore profile lookup issue
     }
 
     return {
@@ -247,32 +250,7 @@ export async function handleUpdatePortalCredentials(req, body, env = process.env
   };
 }
 
-export async function handleSendEmail(req, body, env = process.env) {
-  const cfg = getConfig(env);
-  const to = String(body?.to || '').trim().toLowerCase();
-  const subject = stripHtmlTags(String(body?.subject || '').trim()).slice(0, 180);
-  const html = String(body?.html || '').trim();
-
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!emailRegex.test(to)) {
-    return { status: 400, data: { error: 'Valid recipient email address is required.' } };
-  }
-  if (!subject || !html) {
-    return { status: 400, data: { error: 'Email subject and HTML content are required.' } };
-  }
-  if (html.length > 65_000) {
-    return { status: 413, data: { error: 'Email body exceeds maximum permitted size.' } };
-  }
-
-  // Optional JWT verification when present; prevents cross-tenant abuse when Supabase is active
-  const authHeader = req?.headers?.authorization;
-  if (authHeader && cfg.supabaseConfigured) {
-    const verified = await verifySupabaseJwt(authHeader, cfg);
-    if (!verified) {
-      return { status: 401, data: { error: 'Invalid authentication token.' } };
-    }
-  }
-
+async function dispatchEmailMessage(cfg, { to, subject, html }) {
   // 1) Try Direct Gmail SMTP via Nodemailer when credentials exist
   if (cfg.gmailUser && cfg.gmailAppPass) {
     try {
@@ -354,6 +332,35 @@ export async function handleSendEmail(req, body, env = process.env) {
         'No server email provider configured. Set GMAIL_USER + GMAIL_APP_PASS or RESEND_API_KEY in server environment variables.',
     },
   };
+}
+
+export async function handleSendEmail(req, body, env = process.env) {
+  const cfg = getConfig(env);
+  const to = String(body?.to || '').trim().toLowerCase();
+  const subject = stripHtmlTags(String(body?.subject || '').trim()).slice(0, 180);
+  const html = String(body?.html || '').trim();
+
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRegex.test(to)) {
+    return { status: 400, data: { error: 'Valid recipient email address is required.' } };
+  }
+  if (!subject || !html) {
+    return { status: 400, data: { error: 'Email subject and HTML content are required.' } };
+  }
+  if (html.length > 65_000) {
+    return { status: 413, data: { error: 'Email body exceeds maximum permitted size.' } };
+  }
+
+  // Optional JWT verification when present; prevents cross-tenant abuse when Supabase is active
+  const authHeader = req?.headers?.authorization;
+  if (authHeader && cfg.supabaseConfigured) {
+    const verified = await verifySupabaseJwt(authHeader, cfg, { includeProfile: false });
+    if (!verified) {
+      return { status: 401, data: { error: 'Invalid authentication token.' } };
+    }
+  }
+
+  return dispatchEmailMessage(cfg, { to, subject, html });
 }
 
 // ============================================================================
@@ -901,7 +908,7 @@ export async function handleSend2faOtp(req, body, env = process.env) {
   // When Supabase Auth is active, require a valid caller JWT matching the requested email
   if (cfg.supabaseConfigured) {
     const authHeader = req?.headers?.authorization;
-    const jwtUser = await verifySupabaseJwt(authHeader, cfg);
+    const jwtUser = await verifySupabaseJwt(authHeader, cfg, { includeProfile: false });
     if (!jwtUser) {
       return { status: 401, data: { sent: false, error: 'Authenticated session required for OTP dispatch.' } };
     }
@@ -932,7 +939,7 @@ export async function handleSend2faOtp(req, body, env = process.env) {
     </div>
   `;
 
-  const mailRes = await handleSendEmail(req, { to: cleanEmail, subject, html }, env);
+  const mailRes = await dispatchEmailMessage(cfg, { to: cleanEmail, subject, html });
   if (mailRes.status !== 200) {
     return {
       status: mailRes.status,

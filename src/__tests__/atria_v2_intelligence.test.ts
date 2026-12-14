@@ -239,10 +239,21 @@ describe('Atria Community 2.0 Core Intelligence, Security & Workflow Suite', () 
     );
     expect(unauth.status).toBe(401);
 
-    // Intercept Resend API call cleanly to extract dispatched 6-digit code and test verification + single-use replay guard
+    // Intercept Supabase Auth + Resend API calls cleanly to verify single JWT check + extract 6-digit code
     let sentHtml = '';
+    let authUserChecks = 0;
+    let profileChecks = 0;
     const originalFetch = globalThis.fetch;
-    globalThis.fetch = (async (_url: any, init: any) => {
+    globalThis.fetch = (async (url: any, init: any) => {
+      const target = String(url);
+      if (target.includes('/auth/v1/user')) {
+        authUserChecks += 1;
+        return new Response(JSON.stringify({ id: 'user-123', email: 'student@atria.edu' }), { status: 200 });
+      }
+      if (target.includes('/rest/v1/profiles')) {
+        profileChecks += 1;
+        return new Response(JSON.stringify([{ id: 'user-123', role: 'student' }]), { status: 200 });
+      }
       const parsed = JSON.parse(init?.body || '{}');
       sentHtml = parsed.html || '';
       return new Response(JSON.stringify({ id: 'msg_test_2fa' }), { status: 200 });
@@ -250,17 +261,21 @@ describe('Atria Community 2.0 Core Intelligence, Security & Workflow Suite', () 
 
     try {
       const mockEnv = {
+        VITE_SUPABASE_URL: 'https://demo.supabase.co',
+        VITE_SUPABASE_PUBLISHABLE_KEY: 'anon-key',
         RESEND_API_KEY: 're_test_key',
         RESEND_FROM_EMAIL: 'onboarding@resend.dev',
         ADMIN_PASSKEY: 'TestAdminSecret123',
       };
       const sendRes = await handleSend2faOtp(
-        { headers: {} },
+        { headers: { authorization: 'Bearer valid-jwt-token' } },
         { email: 'student@atria.edu', purpose: 'login' },
         mockEnv
       );
       expect(sendRes.status).toBe(200);
       expect(sendRes.data.sent).toBe(true);
+      expect(authUserChecks).toBe(1);
+      expect(profileChecks).toBe(0);
       expect(typeof sendRes.data.challengeToken).toBe('string');
 
       const codeMatch = sentHtml.match(/>(\d{6})</);

@@ -261,7 +261,7 @@ class BackendApiClient {
         method: 'POST',
         headers,
         body: JSON.stringify(params),
-        signal: AbortSignal.timeout(10_000),
+        signal: AbortSignal.timeout(20_000),
       });
       const data = await res.json().catch(() => ({}));
       return { sent: res.ok, provider: data.provider, error: data.error };
@@ -282,7 +282,7 @@ class BackendApiClient {
         method: 'POST',
         headers,
         body: JSON.stringify({ email, purpose }),
-        signal: AbortSignal.timeout(12_000),
+        signal: AbortSignal.timeout(25_000),
       });
       const data = await res.json().catch(() => ({}));
       return {
@@ -290,10 +290,10 @@ class BackendApiClient {
         challengeToken: data.challengeToken,
         expiresAt: data.expiresAt,
         provider: data.provider,
-        error: data.error,
+        error: data.error || (!res.ok ? `OTP dispatch failed (HTTP ${res.status}).` : undefined),
       };
     } catch {
-      return { sent: false, error: '2FA email service unreachable.' };
+      return { sent: false, error: '2FA email service unreachable or timed out.' };
     }
   }
 
@@ -309,7 +309,7 @@ class BackendApiClient {
         method: 'POST',
         headers,
         body: JSON.stringify({ email, otp, challengeToken, purpose }),
-        signal: AbortSignal.timeout(8_000),
+        signal: AbortSignal.timeout(15_000),
       });
       const data = await res.json().catch(() => ({}));
       return { verified: res.ok && Boolean(data.verified), error: data.error };

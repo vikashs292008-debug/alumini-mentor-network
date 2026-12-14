@@ -70,6 +70,47 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     role?: UserRole;
   } | null>(null);
 
+  const savePending2fa = (
+    challenge: {
+      email: string;
+      userId: string;
+      challengeToken: string;
+      purpose: 'signup' | 'login';
+      role?: UserRole;
+    } | null
+  ) => {
+    pending2faRef.current = challenge;
+    if (challenge) {
+      sessionStorage.setItem('atria_2fa_pending_uid', challenge.userId);
+      sessionStorage.setItem('atria_2fa_pending_challenge', JSON.stringify(challenge));
+    } else {
+      sessionStorage.removeItem('atria_2fa_pending_uid');
+      sessionStorage.removeItem('atria_2fa_pending_challenge');
+    }
+  };
+
+  const readPending2fa = () => {
+    if (pending2faRef.current) return pending2faRef.current;
+    try {
+      const raw = sessionStorage.getItem('atria_2fa_pending_challenge');
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (parsed?.email && parsed?.userId && parsed?.challengeToken) {
+        pending2faRef.current = parsed;
+        return parsed as {
+          email: string;
+          userId: string;
+          challengeToken: string;
+          purpose: 'signup' | 'login';
+          role?: UserRole;
+        };
+      }
+    } catch {
+      // ignore corrupted storage
+    }
+    return null;
+  };
+
   const loadSupabaseProfile = useCallback(async (userId: string): Promise<Profile | null> => {
     try {
       const { data: p, error } = await supabase
@@ -188,9 +229,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (!mounted) return;
         if (event === 'SIGNED_OUT') {
           otpGateActiveRef.current = false;
-          pending2faRef.current = null;
+          savePending2fa(null);
           sessionStorage.removeItem('alumniconnect_active_user');
-          sessionStorage.removeItem('atria_2fa_pending_uid');
           setProfile(null);
           setMentorProfile(null);
         } else if (session?.user && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED')) {
@@ -315,20 +355,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             sessionStorage.setItem('atria_2fa_pending_uid', data.user.id);
             const otpRes = await backendApi.send2faOtp(cleanEmail, 'login', data.session.access_token);
             if (otpRes.sent && otpRes.challengeToken) {
-              pending2faRef.current = {
+              savePending2fa({
                 email: cleanEmail,
                 userId: data.user.id,
                 challengeToken: otpRes.challengeToken,
                 purpose: 'login',
                 role: (data.user.user_metadata?.role as UserRole) || 'student',
-              };
+              });
               setAuthMode('supabase');
               return { requiresOtp: true, requires2fa: true };
             }
+
+            otpGateActiveRef.current = false;
+            savePending2fa(null);
+            await supabase.auth.signOut().catch(() => {});
+            return {
+              error:
+                otpRes.error ||
+                'Could not dispatch 6-digit 2FA verification email. Please verify email server settings and try again.',
+            };
           }
 
           otpGateActiveRef.current = false;
-          sessionStorage.removeItem('atria_2fa_pending_uid');
+          savePending2fa(null);
           const resolvedRole = await completeSupabaseLogin(data.user, cleanEmail);
           if (demoStore.getUserPreferences(data.user.id).email_notifications !== false) {
             const prof = demoStore.getProfile(data.user.id);
@@ -427,13 +476,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             sessionStorage.setItem('atria_2fa_pending_uid', authRes.user.id);
             const otpRes = await backendApi.send2faOtp(cleanEmail, 'signup', authRes.session.access_token);
             if (otpRes.sent && otpRes.challengeToken) {
-              pending2faRef.current = {
+              savePending2fa({
                 email: cleanEmail,
                 userId: authRes.user.id,
                 challengeToken: otpRes.challengeToken,
                 purpose: 'signup',
                 role: publicSafeRole,
-              };
+              });
               setAuthMode('supabase');
               return {
                 userId: authRes.user.id,
@@ -442,9 +491,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             }
 
             otpGateActiveRef.current = false;
-            sessionStorage.removeItem('atria_2fa_pending_uid');
-            await completeSupabaseLogin(authRes.user, cleanEmail, publicSafeRole);
-            notifyAuthEmail(cleanEmail, data.fullName, 'signup', publicSafeRole);
+            savePending2fa(null);
+            await supabase.auth.signOut().catch(() => {});
+            return {
+              error:
+                otpRes.error ||
+                'Account created, but we could not send the 6-digit verification code to your email. Please sign in to trigger 2FA.',
+            };
           } else {
             otpGateActiveRef.current = false;
           }
@@ -478,7 +531,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   ): Promise<{ success: boolean; error?: string; role?: UserRole }> => {
     const cleanEmail = email.trim().toLowerCase();
 
-    const pending = pending2faRef.current;
+    const pending = readPending2fa();
     if (isSupabaseConfigured && !isTestEnv && pending && pending.email === cleanEmail) {
       const vRes = await backendApi.verify2faOtp(cleanEmail, otp.trim(), pending.challengeToken, pending.purpose);
       if (!vRes.verified) {
@@ -486,8 +539,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       otpGateActiveRef.current = false;
-      pending2faRef.current = null;
-      sessionStorage.removeItem('atria_2fa_pending_uid');
+      savePending2fa(null);
 
       const { data: sessionData } = await supabase.auth.getSession();
       const authUser = sessionData?.session?.user || { id: pending.userId, user_metadata: {} };
@@ -547,11 +599,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const resendOtp = async (email: string): Promise<{ success: boolean; error?: string; otp?: string }> => {
     const cleanEmail = email.trim().toLowerCase();
-    const pending = pending2faRef.current;
+    const pending = readPending2fa();
     if (isSupabaseConfigured && !isTestEnv && pending && pending.email === cleanEmail) {
-      const otpRes = await backendApi.send2faOtp(cleanEmail, pending.purpose);
+      const { data: sessionData } = await supabase.auth.getSession();
+      const otpRes = await backendApi.send2faOtp(
+        cleanEmail,
+        pending.purpose,
+        sessionData?.session?.access_token
+      );
       if (otpRes.sent && otpRes.challengeToken) {
-        pending.challengeToken = otpRes.challengeToken;
+        savePending2fa({
+          ...pending,
+          challengeToken: otpRes.challengeToken,
+        });
         return { success: true };
       }
       return { success: false, error: otpRes.error || 'Could not resend verification code.' };
@@ -573,8 +633,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signOut = async () => {
     otpGateActiveRef.current = false;
-    pending2faRef.current = null;
-    sessionStorage.removeItem('atria_2fa_pending_uid');
+    savePending2fa(null);
     if (isSupabaseConfigured && !isTestEnv) {
       await supabase.auth.signOut().catch(() => {});
     }

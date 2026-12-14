@@ -116,6 +116,7 @@ export const LoginPage: React.FC = () => {
 
   const handleResend = async () => {
     if (timer > 0) return;
+    setErrorMsg('');
     const res = await resendOtp(email);
     if (res.success) {
       setTimer(60);
@@ -123,6 +124,8 @@ export const LoginPage: React.FC = () => {
         `A fresh 6-digit verification code was sent to ${email}. Check your Gmail/email inbox.`,
         'New Code Sent'
       );
+    } else {
+      setErrorMsg(res.error || 'Could not resend 6-digit verification code.');
     }
   };
 

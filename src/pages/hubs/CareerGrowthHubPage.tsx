@@ -14,6 +14,7 @@ import {
   Target,
 } from 'lucide-react';
 import { AtriaGrowthIntelligence } from '../../components/intelligence/AtriaGrowthIntelligence';
+import { PlacementPrepTracker } from '../../components/career/PlacementPrepTracker';
 import { CareerRoadmapPage } from '../productivity/CareerRoadmapPage';
 import { OpportunitiesPage } from '../OpportunitiesPage';
 import { ReferralDeskPage } from '../ReferralDeskPage';
@@ -26,7 +27,7 @@ import { KnowledgeVaultPage } from '../productivity/KnowledgeVaultPage';
 import { SmartCalendarPage } from '../productivity/SmartCalendarPage';
 import { useAuth } from '../../context/AuthContext';
 
-export type CareerHubTab = 'intelligence' | 'roadmap' | 'opportunities' | 'clinic' | 'execution';
+export type CareerHubTab = 'intelligence' | 'roadmap' | 'opportunities' | 'clinic' | 'prep' | 'execution';
 
 export const CareerGrowthHubPage: React.FC<{ initialTab?: CareerHubTab }> = ({
   initialTab = 'intelligence',
@@ -46,6 +47,7 @@ export const CareerGrowthHubPage: React.FC<{ initialTab?: CareerHubTab }> = ({
     { id: 'roadmap', label: 'Roadmap & Skill Gaps', icon: Compass },
     { id: 'opportunities', label: 'Jobs & Referrals CRM', icon: Briefcase },
     { id: 'clinic', label: 'Resume & Interview Clinic', icon: FileText },
+    { id: 'prep', label: 'DSA & System Prep', icon: Code },
     ...(role === 'student' || role === 'admin'
       ? [{ id: 'execution' as CareerHubTab, label: 'Execution Studio', icon: CheckSquare }]
       : []),
@@ -151,6 +153,8 @@ export const CareerGrowthHubPage: React.FC<{ initialTab?: CareerHubTab }> = ({
           {clinicSubView === 'resume' ? <ResumeReviewPage /> : <InterviewPrepPage />}
         </div>
       )}
+
+      {activeTab === 'prep' && <PlacementPrepTracker />}
 
       {activeTab === 'execution' && (
         <div>

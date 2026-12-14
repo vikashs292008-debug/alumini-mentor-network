@@ -170,7 +170,14 @@ export const AICareerCopilot: React.FC = () => {
         setIsOpen((prev) => !prev);
       }
     };
-    const handleCustomOpen = () => setIsOpen(true);
+    const handleCustomOpen = (ev: Event) => {
+      setIsOpen(true);
+      const customPrompt = (ev as CustomEvent<{ prompt?: string }>)?.detail?.prompt;
+      if (typeof customPrompt === 'string' && customPrompt.trim()) {
+        setActiveMode('dsa');
+        setInput(customPrompt.trim());
+      }
+    };
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('alumniconnect:open-copilot', handleCustomOpen);
     return () => {

@@ -87,12 +87,16 @@ class SupabaseService {
   public async updateProfile(id: string, updates: Partial<Profile>): Promise<boolean> {
     if (!isSupabaseConfigured) return false;
     try {
-      const { error } = await supabase
-        .from('profiles')
-        .update({ ...updates, updated_at: new Date().toISOString() })
-        .eq('id', id);
+      const payload = { ...updates, updated_at: new Date().toISOString() };
+      const { error } = await supabase.from('profiles').update(payload).eq('id', id);
 
       if (error) {
+        // Fallback cleanly if optional V2 columns (skills/target_role) aren't migrated yet
+        if (/skills|target_role|schema cache|column/i.test(error.message)) {
+          const { skills: _skills, target_role: _targetRole, ...corePayload } = payload as any;
+          const retry = await supabase.from('profiles').update(corePayload).eq('id', id);
+          if (!retry.error) return true;
+        }
         console.warn('[SupabaseService] updateProfile error:', error.message);
         return false;
       }
@@ -118,6 +122,9 @@ class SupabaseService {
         department: profile.department,
         graduation_year: profile.graduation_year || 2026,
         location: profile.location || null,
+        linkedin_url: profile.linkedin_url || null,
+        github_url: profile.github_url || null,
+        portfolio_url: profile.portfolio_url || null,
         profile_visibility: profile.profile_visibility || 'public',
         profile_completion: profile.profile_completion ?? 75,
         account_status: profile.account_status || 'active',

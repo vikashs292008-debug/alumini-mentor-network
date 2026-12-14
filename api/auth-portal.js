@@ -13,7 +13,7 @@ export default async function handler(req, res) {
   }
 
   const ip = getClientIp(req);
-  if (!checkRateLimit(ip, 'auth-portal', 20, 60_000)) {
+  if (!checkRateLimit(ip, 'auth-portal', 45, 60_000)) {
     return res.status(429).json({ error: 'Too many portal verification attempts. Try again in 1 minute.' });
   }
 

@@ -45,7 +45,7 @@ function backendServicesPlugin(env: Record<string, string>): Plugin {
 
         const ip = getClientIp(req);
         if (url !== '/api/health' && url !== '/api/backend-status') {
-          const limit = url === '/api/send-email' ? 12 : 35;
+          const limit = url === '/api/send-email' ? 20 : 50;
           if (!checkRateLimit(ip, url, limit, 60_000)) {
             return sendJson(res, 429, { error: 'Rate limit exceeded. Please wait before retrying.' });
           }

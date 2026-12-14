@@ -40,6 +40,18 @@ export const PublicProfilePage: React.FC = () => {
   const [recText, setRecText] = useState('');
   const [showContactModal, setShowContactModal] = useState(false);
 
+  const [showExpModal, setShowExpModal] = useState(false);
+  const [expTitle, setExpTitle] = useState('');
+  const [expCompany, setExpCompany] = useState('');
+  const [expLocation, setExpLocation] = useState('Bangalore, India');
+  const [expStart, setExpStart] = useState('2025-06');
+  const [expDesc, setExpDesc] = useState('');
+
+  const [showEduModal, setShowEduModal] = useState(false);
+  const [eduDegree, setEduDegree] = useState('B.E.');
+  const [eduField, setEduField] = useState('Computer Science & Engineering');
+  const [eduGrade, setEduGrade] = useState('');
+
   useEffect(() => {
     return demoStore.subscribe(() => setStoreTick((t) => t + 1));
   }, []);
@@ -181,10 +193,10 @@ export const PublicProfilePage: React.FC = () => {
                   </>
                 ) : (
                   <Link
-                    to="/settings"
-                    className="px-4 py-2 rounded-full text-xs font-bold bg-[#0C0C0C] border border-[#262626] dark:border-slate-700 text-[#D4D4D8] dark:text-slate-200 hover:bg-[#141414] shadow-xs"
+                    to={authProfile?.role === 'mentor' ? '/mentor/profile' : '/student/profile'}
+                    className="px-4 py-2 rounded-full text-xs font-bold bg-[#C7FF4A] text-[#050505] hover:bg-[#b8f53a] shadow-xs"
                   >
-                    Edit Profile
+                    Edit Profile &amp; Photo
                   </Link>
                 )}
               </div>
@@ -251,6 +263,15 @@ export const PublicProfilePage: React.FC = () => {
               <Briefcase className="w-5 h-5 text-[#C7FF4A] dark:text-indigo-400" />
               <span>Experience</span>
             </h2>
+            {isOwnProfile && (
+              <button
+                type="button"
+                onClick={() => setShowExpModal(true)}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#141414] border border-[#262626] hover:border-[#C7FF4A]/40 text-xs font-semibold text-[#C7FF4A] cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" /> Add Experience
+              </button>
+            )}
           </div>
 
           <div className="space-y-6">
@@ -304,10 +325,21 @@ export const PublicProfilePage: React.FC = () => {
 
         {/* ================= 4. EDUCATION SECTION ================= */}
         <div className="bg-[#0C0C0C] rounded-2xl border border-[#262626] dark:border-slate-800 p-6 shadow-xs space-y-6">
-          <h2 className="text-base font-bold text-white dark:text-white flex items-center gap-2">
-            <GraduationCap className="w-5 h-5 text-[#C7FF4A] dark:text-indigo-400" />
-            <span>Education</span>
-          </h2>
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-bold text-white dark:text-white flex items-center gap-2">
+              <GraduationCap className="w-5 h-5 text-[#C7FF4A] dark:text-indigo-400" />
+              <span>Education</span>
+            </h2>
+            {isOwnProfile && (
+              <button
+                type="button"
+                onClick={() => setShowEduModal(true)}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#141414] border border-[#262626] hover:border-[#C7FF4A]/40 text-xs font-semibold text-[#C7FF4A] cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" /> Add Education
+              </button>
+            )}
+          </div>
 
           <div className="space-y-4">
             {education.length > 0 ? (
@@ -577,7 +609,163 @@ export const PublicProfilePage: React.FC = () => {
                 </div>
               </div>
             )}
+            {targetProfile.portfolio_url && (
+              <div className="flex items-center gap-3 p-3 rounded-xl bg-[#050505] dark:bg-slate-900">
+                <ExternalLink className="w-5 h-5 text-[#C7FF4A] shrink-0" />
+                <div>
+                  <p className="font-semibold text-[#A1A1AA]">Portfolio / Website</p>
+                  <a href={targetProfile.portfolio_url} target="_blank" rel="noopener noreferrer" className="font-bold text-[#C7FF4A] hover:underline">
+                    {targetProfile.portfolio_url}
+                  </a>
+                </div>
+              </div>
+            )}
           </div>
+        </Modal>
+      )}
+
+      {/* Add Experience Modal */}
+      {showExpModal && (
+        <Modal isOpen={showExpModal} onClose={() => setShowExpModal(false)} title="Add Work or Internship Experience">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!expTitle.trim() || !expCompany.trim()) return;
+              demoStore.addExperience({
+                user_id: targetId,
+                title: expTitle.trim(),
+                company: expCompany.trim(),
+                employment_type: 'Internship',
+                location: expLocation.trim() || 'Bangalore, India',
+                work_mode: 'Hybrid',
+                start_date: expStart,
+                is_current: true,
+                description: expDesc.trim(),
+              });
+              setShowExpModal(false);
+              setExpTitle('');
+              setExpCompany('');
+              setExpDesc('');
+              toast.celebrate('Experience added to your profile!');
+            }}
+            className="space-y-3 text-xs"
+          >
+            <div>
+              <label className="block font-semibold text-[#A1A1AA] mb-1">Role / Title *</label>
+              <input
+                type="text"
+                required
+                value={expTitle}
+                onChange={(e) => setExpTitle(e.target.value)}
+                placeholder="e.g. Software Engineering Intern"
+                className="w-full px-3 py-2 bg-[#141414] border border-[#262626] rounded-lg text-white"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold text-[#A1A1AA] mb-1">Company / Organization *</label>
+              <input
+                type="text"
+                required
+                value={expCompany}
+                onChange={(e) => setExpCompany(e.target.value)}
+                placeholder="e.g. Google / Atria Research Lab"
+                className="w-full px-3 py-2 bg-[#141414] border border-[#262626] rounded-lg text-white"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="block font-semibold text-[#A1A1AA] mb-1">Location</label>
+                <input
+                  type="text"
+                  value={expLocation}
+                  onChange={(e) => setExpLocation(e.target.value)}
+                  className="w-full px-3 py-2 bg-[#141414] border border-[#262626] rounded-lg text-white"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold text-[#A1A1AA] mb-1">Start (YYYY-MM)</label>
+                <input
+                  type="text"
+                  value={expStart}
+                  onChange={(e) => setExpStart(e.target.value)}
+                  className="w-full px-3 py-2 bg-[#141414] border border-[#262626] rounded-lg text-white"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block font-semibold text-[#A1A1AA] mb-1">Highlights &amp; Impact</label>
+              <textarea
+                rows={3}
+                value={expDesc}
+                onChange={(e) => setExpDesc(e.target.value)}
+                placeholder="What did you build or improve?"
+                className="w-full px-3 py-2 bg-[#141414] border border-[#262626] rounded-lg text-white"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="ghost" size="sm" onClick={() => setShowExpModal(false)}>Cancel</Button>
+              <Button type="submit" variant="primary" size="sm">Save Experience</Button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {/* Add Education Modal */}
+      {showEduModal && (
+        <Modal isOpen={showEduModal} onClose={() => setShowEduModal(false)} title="Add Academic Milestone">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              demoStore.addEducation({
+                user_id: targetId,
+                institution: targetProfile.institution || 'Atria Institute of Technology',
+                degree: eduDegree.trim() || 'B.E.',
+                field_of_study: eduField.trim() || targetProfile.department,
+                start_year: (targetProfile.graduation_year || 2026) - 4,
+                end_year: targetProfile.graduation_year || 2026,
+                grade: eduGrade.trim() || undefined,
+              });
+              setShowEduModal(false);
+              setEduGrade('');
+              toast.celebrate('Education entry added!');
+            }}
+            className="space-y-3 text-xs"
+          >
+            <div>
+              <label className="block font-semibold text-[#A1A1AA] mb-1">Degree *</label>
+              <input
+                type="text"
+                required
+                value={eduDegree}
+                onChange={(e) => setEduDegree(e.target.value)}
+                className="w-full px-3 py-2 bg-[#141414] border border-[#262626] rounded-lg text-white"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold text-[#A1A1AA] mb-1">Field of Study *</label>
+              <input
+                type="text"
+                required
+                value={eduField}
+                onChange={(e) => setEduField(e.target.value)}
+                className="w-full px-3 py-2 bg-[#141414] border border-[#262626] rounded-lg text-white"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold text-[#A1A1AA] mb-1">CGPA / Grade (optional)</label>
+              <input
+                type="text"
+                value={eduGrade}
+                onChange={(e) => setEduGrade(e.target.value)}
+                placeholder="e.g. 9.1 CGPA"
+                className="w-full px-3 py-2 bg-[#141414] border border-[#262626] rounded-lg text-white"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="ghost" size="sm" onClick={() => setShowEduModal(false)}>Cancel</Button>
+              <Button type="submit" variant="primary" size="sm">Save Education</Button>
+            </div>
+          </form>
         </Modal>
       )}
 

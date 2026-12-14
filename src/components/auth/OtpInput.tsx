@@ -16,9 +16,14 @@ export const OtpInput: React.FC<OtpInputProps> = ({
   disabled = false,
 }) => {
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
 
-  // Split value into character array of fixed length
-  const digits = Array.from({ length }, (_, i) => value[i] || '');
+  // Preserve positional slots when editing middle digits; strip spaces when emitting complete code
+  const digits = Array.from({ length }, (_, i) => {
+    const ch = value[i];
+    return ch && /\d/.test(ch) ? ch : '';
+  });
 
   useEffect(() => {
     // Focus first input on mount if empty
@@ -30,36 +35,47 @@ export const OtpInput: React.FC<OtpInputProps> = ({
   useEffect(() => {
     const handleAutofillEvent = (event: any) => {
       const code = event.detail;
-      if (typeof code === 'string' && code.length === length) {
+      if (typeof code === 'string' && code.length === length && /^\d+$/.test(code)) {
         onChange(code);
-        if (onComplete) {
-          onComplete(code);
-        }
+        onCompleteRef.current?.(code);
       }
     };
     window.addEventListener('alumniconnect:autofill-otp', handleAutofillEvent);
     return () => window.removeEventListener('alumniconnect:autofill-otp', handleAutofillEvent);
-  }, [length, onChange, onComplete]);
+  }, [length, onChange]);
+
+  const emitDigits = (nextDigits: string[]) => {
+    const padded = nextDigits.map((d) => (d && /\d/.test(d) ? d : ' ')).join('');
+    const compact = padded.replace(/\s+/g, '');
+    onChange(compact.length === length ? compact : padded.trimEnd());
+    if (compact.length === length && !padded.includes(' ')) {
+      onCompleteRef.current?.(compact);
+    }
+  };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>, index: number) => {
     const char = e.target.value.replace(/\D/g, '').slice(-1); // only take latest digit
     const newDigits = [...digits];
     newDigits[index] = char;
-    const newCode = newDigits.join('');
-    onChange(newCode);
+    emitDigits(newDigits);
 
     if (char && index < length - 1) {
       inputRefs.current[index + 1]?.focus();
-    }
-
-    if (newCode.length === length && onComplete) {
-      onComplete(newCode);
     }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>, index: number) => {
     if (e.key === 'Backspace') {
-      if (!digits[index] && index > 0) {
+      if (digits[index]) {
+        e.preventDefault();
+        const newDigits = [...digits];
+        newDigits[index] = '';
+        emitDigits(newDigits);
+      } else if (index > 0) {
+        e.preventDefault();
+        const newDigits = [...digits];
+        newDigits[index - 1] = '';
+        emitDigits(newDigits);
         inputRefs.current[index - 1]?.focus();
       }
     } else if (e.key === 'ArrowLeft' && index > 0) {
@@ -78,8 +94,8 @@ export const OtpInput: React.FC<OtpInputProps> = ({
     const focusIndex = Math.min(pastedData.length, length - 1);
     inputRefs.current[focusIndex]?.focus();
 
-    if (pastedData.length === length && onComplete) {
-      onComplete(pastedData);
+    if (pastedData.length === length) {
+      onCompleteRef.current?.(pastedData);
     }
   };
 

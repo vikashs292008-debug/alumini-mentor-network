@@ -352,12 +352,12 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   );
 
   return (
-    <div className="min-h-screen flex app-canvas">
+    <div className="min-h-screen flex app-canvas overflow-x-clip">
       <CommandPalette isOpen={isCommandOpen} onClose={() => setIsCommandOpen(false)} />
 
-      {/* Desktop Collapsible Sidebar */}
+      {/* Desktop Collapsible Sidebar (fixed to viewport so it never moves on page scroll) */}
       <aside
-        className={`hidden lg:block shrink-0 sticky top-0 h-screen transition-all duration-200 ${
+        className={`hidden lg:block fixed inset-y-0 left-0 z-30 h-screen transition-all duration-200 ${
           collapsed ? 'w-[68px]' : 'w-60'
         }`}
       >
@@ -373,7 +373,11 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       )}
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div
+        className={`flex-1 flex flex-col min-w-0 transition-[padding] duration-200 ${
+          collapsed ? 'lg:pl-[68px]' : 'lg:pl-60'
+        }`}
+      >
         {/* Top Command Header */}
         <header className="sticky top-0 z-30 h-14 glass-panel border-x-0 border-t-0 px-4 sm:px-6 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">

@@ -14,6 +14,7 @@ import {
   AlertCircle,
   Zap,
   Cpu,
+  Download,
 } from 'lucide-react';
 import { Button } from '../components/common/Button';
 import { Badge } from '../components/common/Badge';
@@ -153,6 +154,27 @@ export const SettingsPage: React.FC = () => {
     if (s === 'error') return <WifiOff className="w-4 h-4 text-red-400 shrink-0" />;
     if (s === 'checking') return <RefreshCw className="w-4 h-4 text-[#C7FF4A] shrink-0 animate-spin" />;
     return <Wifi className="w-4 h-4 text-[#71717A] shrink-0" />;
+  };
+
+  const handleExportAccountData = () => {
+    if (!user) return;
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      profile,
+      preferences: demoStore.getUserPreferences(user.id),
+      tasks: demoStore.getTasks(user.id),
+      goals: demoStore.getGoals(user.id),
+      applications: demoStore.getApplications(user.id),
+      experiences: demoStore.getExperiences(user.id),
+      education: demoStore.getEducation(user.id),
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `atria-community-${(profile?.full_name || 'profile').toLowerCase().replace(/\s+/g, '-')}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -418,7 +440,16 @@ export const SettingsPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex justify-end">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Button
+              type="button"
+              variant="secondary"
+              size="md"
+              onClick={handleExportAccountData}
+              leftIcon={<Download className="w-4 h-4" />}
+            >
+              Export My Account Data (JSON)
+            </Button>
             <Button type="submit" variant="primary" size="md">
               Save Preferences
             </Button>

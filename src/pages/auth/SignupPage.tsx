@@ -49,6 +49,7 @@ export const SignupPage: React.FC = () => {
   const [otpCode, setOtpCode] = useState('');
   const [timer, setTimer] = useState(60);
   const [isVerifying, setIsVerifying] = useState(false);
+  const verifyLockRef = React.useRef(false);
 
   // Timer countdown for resend
   useEffect(() => {
@@ -121,34 +122,40 @@ export const SignupPage: React.FC = () => {
   };
 
   const handleVerifyCode = async (codeToVerify?: string) => {
-    const code = codeToVerify || otpCode;
-    if (code.length !== 6) {
+    if (verifyLockRef.current || isVerifying) return;
+    const cleanCode = (codeToVerify ?? otpCode).replace(/\D/g, '');
+    if (cleanCode.length !== 6) {
       setErrorMsg('Please enter all 6 digits of your verification code.');
       return;
     }
 
+    verifyLockRef.current = true;
     setIsVerifying(true);
     setErrorMsg('');
 
-    const res = await verifyOtp(email, code);
-    setIsVerifying(false);
-
-    if (res.success) {
-      setStep('success');
-      toast.celebrate('Email verified successfully! Welcome to AlumniConnect.');
-      setTimeout(() => {
-        if (role === 'admin') navigate('/admin/dashboard');
-        else if (role === 'mentor') navigate('/mentor/dashboard');
-        else navigate('/student/dashboard');
-      }, 1800);
-    } else {
-      setErrorMsg(res.error || 'Verification code incorrect.');
+    try {
+      const res = await verifyOtp(email, cleanCode);
+      if (res.success) {
+        setStep('success');
+        toast.celebrate('Email verified successfully! Welcome to AlumniConnect.');
+        setTimeout(() => {
+          if (role === 'admin') navigate('/admin/dashboard');
+          else if (role === 'mentor') navigate('/mentor/dashboard');
+          else navigate('/student/dashboard');
+        }, 1400);
+      } else {
+        setErrorMsg(res.error || 'Verification code incorrect.');
+      }
+    } finally {
+      verifyLockRef.current = false;
+      setIsVerifying(false);
     }
   };
 
   const handleResendOtp = async () => {
     if (timer > 0) return;
     setErrorMsg('');
+    setOtpCode('');
     const res = await resendOtp(email);
     if (res.success) {
       setTimer(60);
@@ -475,8 +482,12 @@ export const SignupPage: React.FC = () => {
               <div className="flex items-center justify-between text-xs pt-3 border-t border-[#262626] font-mono">
                 <button
                   type="button"
-                  onClick={() => setStep('form')}
-                  className="text-[#A1A1AA] hover:text-white"
+                  onClick={() => {
+                    setStep('form');
+                    setOtpCode('');
+                    setErrorMsg('');
+                  }}
+                  className="text-[#A1A1AA] hover:text-white cursor-pointer"
                 >
                   ← Edit Information
                 </button>

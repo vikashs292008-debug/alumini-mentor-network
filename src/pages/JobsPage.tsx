@@ -143,7 +143,7 @@ export const JobsPage: React.FC = () => {
     : [];
 
   return (
-    <div className="min-h-screen bg-[#050505] text-[#F5F5F5] py-6 overflow-x-hidden selection:bg-[#C7FF4A] selection:text-[#050505]">
+    <div className="min-h-screen bg-[#050505] text-[#F5F5F5] py-6 overflow-x-clip selection:bg-[#C7FF4A] selection:text-[#050505]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
         {/* Top Search & Filter Bar */}

@@ -388,11 +388,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         otpGateActiveRef.current = false;
 
-        // Handle unconfirmed email error from Supabase Auth gracefully via OTP screen
+        // Handle unconfirmed email error from Supabase Auth gracefully with actionable guidance
         if (error && /email not confirmed/i.test(error.message)) {
           return {
-            requiresOtp: true,
-            error: 'Please enter the verification code sent to your email to activate your account.',
+            error:
+              'Your account was created while email confirmation was enabled in Supabase and has not been confirmed yet. Confirm via your original link, or disable "Confirm email" in Supabase Auth → Sign In / Providers and create/confirm the user.',
           };
         }
 
@@ -471,6 +471,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         });
 
         if (!error && authRes.user) {
+          // If Supabase detects an existing email when email confirmation is on, it returns identities: [] with no session
+          if (!authRes.session && Array.isArray(authRes.user.identities) && authRes.user.identities.length === 0) {
+            otpGateActiveRef.current = false;
+            return {
+              error: 'An account with this email already exists. Please sign in on the Login page (or reset your password).',
+            };
+          }
           // Enforce real 6-digit email OTP verification via Gmail SMTP when Supabase starts an active session directly
           if (authRes.session) {
             sessionStorage.setItem('atria_2fa_pending_uid', authRes.user.id);

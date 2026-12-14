@@ -112,6 +112,24 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
       action: () => handleSelect('/career?tab=execution'),
       roles: ['student'],
     },
+    {
+      label: 'Open DSA & System Design Placement Prep',
+      badge: 'Prep',
+      action: () => handleSelect('/career?tab=prep'),
+      roles: ['student', 'mentor', 'admin'],
+    },
+    {
+      label: 'Edit My Profile & Upload Avatar Photo',
+      badge: 'Profile',
+      action: () => handleSelect(role === 'mentor' ? '/mentor/profile' : '/student/profile'),
+      roles: ['student', 'mentor', 'admin'],
+    },
+    {
+      label: 'Connected Services & Account Settings',
+      badge: 'Settings',
+      action: () => handleSelect('/settings'),
+      roles: ['student', 'mentor', 'admin'],
+    },
   ].filter((a) => a.roles.includes(role) && (q === '' || a.label.toLowerCase().includes(q)));
 
   const pages = coreModules

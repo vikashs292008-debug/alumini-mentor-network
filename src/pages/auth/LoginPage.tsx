@@ -42,6 +42,7 @@ export const LoginPage: React.FC = () => {
   const [otpCode, setOtpCode] = useState('');
   const [isVerifying, setIsVerifying] = useState(false);
   const [timer, setTimer] = useState(60);
+  const verifyLockRef = React.useRef(false);
 
   useEffect(() => {
     let interval: any;
@@ -57,6 +58,7 @@ export const LoginPage: React.FC = () => {
     e.preventDefault();
     setIsLoading(true);
     setErrorMsg('');
+    setOtpCode('');
 
     const res = await signIn(email, password, true);
     setIsLoading(false);
@@ -64,6 +66,7 @@ export const LoginPage: React.FC = () => {
     if (res.requiresOtp || res.requires2fa) {
       setStep('otp');
       setTimer(60);
+      if (res.error) setErrorMsg(res.error);
       toast.info(
         `A 6-digit verification code has been sent to ${email}. Check your inbox or spam folder.`,
         res.requires2fa ? '2FA Verification Sent' : 'Email Verification Sent'
@@ -87,36 +90,42 @@ export const LoginPage: React.FC = () => {
   };
 
   const handleVerifyOtp = async (codeToVerify?: string) => {
-    const code = codeToVerify || otpCode;
-    if (code.length !== 6) {
+    if (verifyLockRef.current || isVerifying) return;
+    const cleanCode = (codeToVerify ?? otpCode).replace(/\D/g, '');
+    if (cleanCode.length !== 6) {
       setErrorMsg('Please enter all 6 digits of the code.');
       return;
     }
 
+    verifyLockRef.current = true;
     setIsVerifying(true);
     setErrorMsg('');
 
-    const res = await verifyOtp(email, code);
-    setIsVerifying(false);
-
-    if (res.success) {
-      toast.celebrate('Security code verified! Redirecting to workspace...');
-      const fallbackByRole =
-        res.role === 'admin'
-          ? '/admin/dashboard'
-          : res.role === 'mentor'
-            ? '/mentor/dashboard'
-            : '/student/dashboard';
-      const dest = (location.state as any)?.from?.pathname || fallbackByRole;
-      navigate(dest);
-    } else {
-      setErrorMsg(res.error || 'Verification code is incorrect.');
+    try {
+      const res = await verifyOtp(email, cleanCode);
+      if (res.success) {
+        toast.celebrate('Security code verified! Redirecting to workspace...');
+        const fallbackByRole =
+          res.role === 'admin'
+            ? '/admin/dashboard'
+            : res.role === 'mentor'
+              ? '/mentor/dashboard'
+              : '/student/dashboard';
+        const dest = (location.state as any)?.from?.pathname || fallbackByRole;
+        navigate(dest);
+      } else {
+        setErrorMsg(res.error || 'Verification code is incorrect.');
+      }
+    } finally {
+      verifyLockRef.current = false;
+      setIsVerifying(false);
     }
   };
 
   const handleResend = async () => {
     if (timer > 0) return;
     setErrorMsg('');
+    setOtpCode('');
     const res = await resendOtp(email);
     if (res.success) {
       setTimer(60);
@@ -355,8 +364,12 @@ export const LoginPage: React.FC = () => {
                 <div className="flex items-center justify-between text-xs text-[#A1A1AA] pt-2 border-t border-[#262626]">
                   <button
                     type="button"
-                    onClick={() => setStep('login')}
-                    className="hover:text-white"
+                    onClick={() => {
+                      setStep('login');
+                      setOtpCode('');
+                      setErrorMsg('');
+                    }}
+                    className="hover:text-white cursor-pointer"
                   >
                     ← Back to Sign In
                   </button>

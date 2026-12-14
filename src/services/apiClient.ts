@@ -281,7 +281,7 @@ class BackendApiClient {
       const res = await fetch('/api/auth-portal?action=send-otp', {
         method: 'POST',
         headers,
-        body: JSON.stringify({ email, purpose }),
+        body: JSON.stringify({ action: 'send-otp', email, purpose }),
         signal: AbortSignal.timeout(25_000),
       });
       const data = await res.json().catch(() => ({}));
@@ -308,7 +308,7 @@ class BackendApiClient {
       const res = await fetch('/api/auth-portal?action=verify-otp', {
         method: 'POST',
         headers,
-        body: JSON.stringify({ email, otp, challengeToken, purpose }),
+        body: JSON.stringify({ action: 'verify-otp', email, otp, challengeToken, purpose }),
         signal: AbortSignal.timeout(15_000),
       });
       const data = await res.json().catch(() => ({}));

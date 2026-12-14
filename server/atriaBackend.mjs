@@ -103,7 +103,7 @@ export async function verifySupabaseJwt(authHeader, cfg, options = {}) {
         apikey: cfg.supabaseAnonKey,
         Authorization: `Bearer ${token}`,
       },
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(5500),
     });
     if (!userRes.ok) return null;
     const authUser = await userRes.json();
@@ -119,7 +119,7 @@ export async function verifySupabaseJwt(authHeader, cfg, options = {}) {
               apikey: cfg.supabaseAnonKey,
               Authorization: `Bearer ${token}`,
             },
-            signal: AbortSignal.timeout(10_000),
+            signal: AbortSignal.timeout(5500),
           }
         );
         if (profRes.ok) {
@@ -251,16 +251,19 @@ export async function handleUpdatePortalCredentials(req, body, env = process.env
 }
 
 async function dispatchEmailMessage(cfg, { to, subject, html }) {
-  // 1) Try Direct Gmail SMTP via Nodemailer when credentials exist
+  // 1) Try Direct Gmail SMTP via Nodemailer when credentials exist (TLS 465 for fast serverless execution)
   if (cfg.gmailUser && cfg.gmailAppPass) {
     try {
       const cleanUser = cfg.gmailUser.trim();
       const cleanPass = cfg.gmailAppPass.replace(/\s+/g, '');
       const transporter = nodemailer.createTransport({
-        service: 'gmail',
+        host: 'smtp.gmail.com',
+        port: 465,
+        secure: true,
         auth: { user: cleanUser, pass: cleanPass },
-        connectionTimeout: 10_000,
-        socketTimeout: 10_000,
+        connectionTimeout: 5500,
+        greetingTimeout: 5500,
+        socketTimeout: 6500,
       });
 
       const info = await transporter.sendMail({

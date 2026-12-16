@@ -257,7 +257,7 @@ export const ProfilePage: React.FC = () => {
 
     await updateProfile({
       full_name: fullName.trim(),
-      avatar_path: avatarPath.trim() || undefined,
+      avatar_path: avatarPath.trim(),
       headline: headline.trim(),
       bio: bio.trim(),
       location: location.trim(),

@@ -38,6 +38,51 @@ class SupabaseService {
   // --------------------------------------------------------------------------
   // PROFILES & MENTORS
   // --------------------------------------------------------------------------
+  public async fetchCloudSnapshot(): Promise<{
+    profiles: { ok: boolean; rows: Profile[] };
+    mentors: { ok: boolean; rows: MentorWithProfile[] };
+    posts: { ok: boolean; rows: CommunityPost[] };
+    opportunities: { ok: boolean; rows: Opportunity[] };
+    events: { ok: boolean; rows: EventItem[] };
+    feedback: { ok: boolean; rows: FeedbackItem[] };
+    projects: { ok: boolean; rows: StudentProject[] };
+  } | null> {
+    if (!isSupabaseConfigured) return null;
+    const safeQuery = async <T>(fn: () => PromiseLike<{ data: any; error: any }>, map?: (d: any[]) => T[]): Promise<{ ok: boolean; rows: T[] }> => {
+      try {
+        const { data, error } = await fn();
+        if (error) return { ok: false, rows: [] };
+        const arr = Array.isArray(data) ? data : [];
+        return { ok: true, rows: map ? map(arr) : (arr as T[]) };
+      } catch {
+        return { ok: false, rows: [] };
+      }
+    };
+
+    const [profiles, mentors, posts, opportunities, events, feedback, projects] = await Promise.all([
+      safeQuery<Profile>(() => supabase.from('profiles').select('*').order('created_at', { ascending: false })),
+      safeQuery<MentorWithProfile>(
+        () => supabase.from('profiles').select('*, mentor_profiles!inner(*)').eq('role', 'mentor'),
+        (rows) =>
+          rows.map((row) => ({
+            ...row,
+            mentor_profiles: Array.isArray(row.mentor_profiles) ? row.mentor_profiles[0] : row.mentor_profiles,
+          }))
+      ),
+      safeQuery<CommunityPost>(() =>
+        supabase.from('community_posts').select('*, author:profiles(*)').order('created_at', { ascending: false })
+      ),
+      safeQuery<Opportunity>(() =>
+        supabase.from('opportunities').select('*, poster:profiles(*)').order('created_at', { ascending: false })
+      ),
+      safeQuery<EventItem>(() => supabase.from('events').select('*').order('starts_at', { ascending: true })),
+      safeQuery<FeedbackItem>(() => supabase.from('feedback').select('*').order('created_at', { ascending: false })),
+      safeQuery<StudentProject>(() => supabase.from('student_projects').select('*').order('created_at', { ascending: false })),
+    ]);
+
+    return { profiles, mentors, posts, opportunities, events, feedback, projects };
+  }
+
   public async getProfiles(): Promise<Profile[]> {
     if (!isSupabaseConfigured) return [];
     try {
@@ -87,20 +132,32 @@ class SupabaseService {
   public async updateProfile(id: string, updates: Partial<Profile>): Promise<boolean> {
     if (!isSupabaseConfigured) return false;
     try {
-      const payload = { ...updates, updated_at: new Date().toISOString() };
-      const { error } = await supabase.from('profiles').update(payload).eq('id', id);
+      const payload: Record<string, any> = { ...updates, updated_at: new Date().toISOString() };
+      if ('avatar_path' in payload && !payload.avatar_path) {
+        payload.avatar_path = null;
+      }
 
-      if (error) {
-        // Fallback cleanly if optional V2 columns (skills/target_role) aren't migrated yet
-        if (/skills|target_role|schema cache|column/i.test(error.message)) {
-          const { skills: _skills, target_role: _targetRole, ...corePayload } = payload as any;
-          const retry = await supabase.from('profiles').update(corePayload).eq('id', id);
-          if (!retry.error) return true;
+      for (let attempt = 0; attempt < 6; attempt++) {
+        const { error } = await supabase.from('profiles').update(payload).eq('id', id);
+        if (!error) return true;
+
+        const missingMatch = error.message.match(/Could not find the '([^']+)' column/i);
+        if (missingMatch?.[1] && missingMatch[1] in payload) {
+          delete payload[missingMatch[1]];
+          continue;
+        }
+        if (/skills|target_role|github_url|linkedin_url|portfolio_url|schema cache|column/i.test(error.message)) {
+          delete payload.skills;
+          delete payload.target_role;
+          delete payload.github_url;
+          delete payload.linkedin_url;
+          delete payload.portfolio_url;
+          continue;
         }
         console.warn('[SupabaseService] updateProfile error:', error.message);
         return false;
       }
-      return true;
+      return false;
     } catch (err: any) {
       console.warn('[SupabaseService] updateProfile exception:', err.message);
       return false;
@@ -110,7 +167,7 @@ class SupabaseService {
   public async upsertProfile(profile: Profile): Promise<boolean> {
     if (!isSupabaseConfigured) return false;
     try {
-      const { error } = await supabase.from('profiles').upsert({
+      const payload: Record<string, any> = {
         id: profile.id,
         full_name: profile.full_name,
         email: profile.email?.trim() || null,
@@ -130,12 +187,21 @@ class SupabaseService {
         account_status: profile.account_status || 'active',
         created_at: profile.created_at || new Date().toISOString(),
         updated_at: new Date().toISOString(),
-      });
-      if (error) {
+      };
+
+      for (let attempt = 0; attempt < 6; attempt++) {
+        const { error } = await supabase.from('profiles').upsert(payload);
+        if (!error) return true;
+
+        const missingMatch = error.message.match(/Could not find the '([^']+)' column/i);
+        if (missingMatch?.[1] && missingMatch[1] in payload) {
+          delete payload[missingMatch[1]];
+          continue;
+        }
         console.warn('[SupabaseService] upsertProfile error:', error.message);
         return false;
       }
-      return true;
+      return false;
     } catch (err: any) {
       console.warn('[SupabaseService] upsertProfile exception:', err.message);
       return false;

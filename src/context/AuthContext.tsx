@@ -199,12 +199,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             return;
           }
           if (data?.session?.user && mounted) {
-            const loaded = await loadSupabaseProfile(data.session.user.id);
-            if (loaded) {
-              setIsLoading(false);
-              return;
+            // Verify against live Supabase Auth so users deleted from Supabase cannot stay cached locally
+            const { data: liveUser, error: liveErr } = await supabase.auth.getUser();
+            if (!liveErr && liveUser?.user) {
+              const loaded = await loadSupabaseProfile(liveUser.user.id);
+              if (loaded) {
+                setIsLoading(false);
+                return;
+              }
             }
+            // User or profile was removed in Supabase — clear stale local session & cache immediately
+            await supabase.auth.signOut().catch(() => {});
+            sessionStorage.removeItem('alumniconnect_active_user');
+            savePending2fa(null);
+            await demoStore.clearLocalCacheAndResync();
+            if (mounted) {
+              setProfile(null);
+              setMentorProfile(null);
+              setIsLoading(false);
+            }
+            return;
           }
+          // Signed out: still pull latest public profiles/posts from Supabase so deleted users disappear immediately
+          await demoStore.syncWithSupabase();
         } catch {
           // Network offline or project unreachable; fall back gracefully below
         }
@@ -688,8 +705,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!profile) return;
     // Strip privileged fields from client updates
     const { role: _ignoredRole, account_status: _ignoredStatus, ...safeUpdates } = data;
+    const localUpdates: Partial<Profile> = { ...safeUpdates };
+    if ('avatar_path' in localUpdates && !localUpdates.avatar_path) {
+      localUpdates.avatar_path = undefined;
+    }
     demoStore.updateProfile(profile.id, safeUpdates);
-    setProfile((prev) => (prev ? { ...prev, ...safeUpdates } : null));
+    setProfile((prev) => (prev ? { ...prev, ...localUpdates } : null));
   };
 
   const updateMentorProfile = async (data: Partial<MentorProfile>) => {

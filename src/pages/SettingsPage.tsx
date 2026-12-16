@@ -177,6 +177,15 @@ export const SettingsPage: React.FC = () => {
     URL.revokeObjectURL(url);
   };
 
+  const [isResettingCache, setIsResettingCache] = useState(false);
+  const handleResetLocalCache = async () => {
+    setIsResettingCache(true);
+    await demoStore.clearLocalCacheAndResync(user?.id);
+    setIsResettingCache(false);
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2500);
+  };
+
   return (
     <div className="min-h-screen bg-[#050505] text-[#F5F5F5] py-8 overflow-x-hidden selection:bg-[#C7FF4A] selection:text-[#050505]">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
@@ -441,15 +450,27 @@ export const SettingsPage: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <Button
-              type="button"
-              variant="secondary"
-              size="md"
-              onClick={handleExportAccountData}
-              leftIcon={<Download className="w-4 h-4" />}
-            >
-              Export My Account Data (JSON)
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                size="md"
+                onClick={handleExportAccountData}
+                leftIcon={<Download className="w-4 h-4" />}
+              >
+                Export My Account Data (JSON)
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="md"
+                isLoading={isResettingCache}
+                onClick={handleResetLocalCache}
+                leftIcon={<RefreshCw className="w-4 h-4" />}
+              >
+                Reset Local Cache &amp; Sync Cloud
+              </Button>
+            </div>
             <Button type="submit" variant="primary" size="md">
               Save Preferences
             </Button>

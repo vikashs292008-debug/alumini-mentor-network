@@ -62,7 +62,7 @@ import { hashPassword, generateSecureOtp } from '../utils/security';
 import { mailDispatcher } from './mailDispatcher';
 import { supabaseService } from './supabaseService';
 
-const STORAGE_KEY = 'alumniconnect_clean_state_v6';
+const STORAGE_KEY = 'alumniconnect_clean_state_v7';
 
 export interface AuthCredential {
   userId: string;
@@ -2030,7 +2030,8 @@ class DemoStore {
 
   constructor() {
     if (typeof localStorage !== 'undefined') {
-      // Remove legacy caches so previous demo/old accounts are completely wiped
+      // Remove legacy caches so previous demo/old accounts and deleted pics are completely wiped
+      localStorage.removeItem('alumniconnect_clean_state_v6');
       localStorage.removeItem('alumniconnect_live_state_v5');
       localStorage.removeItem('alumniconnect_demo_state_v4');
       localStorage.removeItem('alumniconnect_demo_state_v3');
@@ -2620,8 +2621,12 @@ class DemoStore {
   }
 
   public updateProfile(id: string, updates: Partial<Profile>) {
+    const localUpdates: Partial<Profile> = { ...updates };
+    if ('avatar_path' in localUpdates && !localUpdates.avatar_path) {
+      localUpdates.avatar_path = undefined;
+    }
     this.state.profiles = this.state.profiles.map((p) =>
-      p.id === id ? { ...p, ...updates, updated_at: new Date().toISOString() } : p
+      p.id === id ? { ...p, ...localUpdates, updated_at: new Date().toISOString() } : p
     );
     void supabaseService.updateProfile(id, updates);
     this.persist();
@@ -3474,6 +3479,17 @@ class DemoStore {
     return next;
   }
 
+  public async clearLocalCacheAndResync(activeUserId?: string) {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem('alumniconnect_clean_state_v6');
+      localStorage.removeItem('alumniconnect_active_user');
+    }
+    this.state = JSON.parse(JSON.stringify(EMPTY_STATE));
+    this.persist();
+    await this.syncWithSupabase(activeUserId);
+  }
+
   public async syncWithSupabase(activeUserId?: string) {
     if (!supabaseService.isConnected()) return;
     try {
@@ -3485,65 +3501,42 @@ class DemoStore {
         id.startsWith('80000000-0000-0000-0000-0000000000') ||
         id.startsWith('99999999-0000-0000-0000-0000000000');
 
-      const [
-        remotePosts,
-        remoteProfiles,
-        remoteMentors,
-        remoteOpps,
-        remoteEvents,
-        remoteFeedback,
-        remoteProjects,
-      ] = await Promise.all([
-        supabaseService.getPosts(),
-        supabaseService.getProfiles(),
-        supabaseService.getMentors(),
-        supabaseService.getOpportunities(),
-        supabaseService.getEvents(),
-        supabaseService.getFeedback(),
-        supabaseService.getProjects(),
-      ]);
+      const snapshot = await supabaseService.fetchCloudSnapshot();
+      if (snapshot) {
+        if (snapshot.profiles.ok) {
+          this.state.profiles = snapshot.profiles.rows.filter(
+            (rp) =>
+              !isLegacySeedId(rp.id) &&
+              !String(rp.email || '').endsWith('@alumni.atria.edu') &&
+              !String(rp.email || '').includes('.archived.')
+          );
+        }
 
-      this.state.profiles = this.mergeById(
-        this.state.profiles,
-        (remoteProfiles || []).filter(
-          (rp) => !isLegacySeedId(rp.id) && !String(rp.email || '').endsWith('@alumni.atria.edu')
-        )
-      );
+        if (snapshot.mentors.ok) {
+          this.state.mentorProfiles = snapshot.mentors.rows
+            .map((rm) => rm.mentor_profiles)
+            .filter((mp): mp is MentorProfile => Boolean(mp) && !isLegacySeedId(mp.profile_id));
+        }
 
-      if (remoteMentors && remoteMentors.length > 0) {
-        remoteMentors.forEach((rm) => {
-          const mp = rm.mentor_profiles;
-          if (mp && !isLegacySeedId(mp.profile_id)) {
-            const idx = this.state.mentorProfiles.findIndex((m) => m.profile_id === mp.profile_id);
-            if (idx >= 0) this.state.mentorProfiles[idx] = { ...this.state.mentorProfiles[idx], ...mp };
-            else this.state.mentorProfiles.push(mp);
-          }
-        });
-      }
+        if (snapshot.posts.ok) {
+          this.state.posts = snapshot.posts.rows.filter((rPost) => !isLegacySeedId(rPost.id));
+        }
 
-      this.state.posts = this.mergeById(
-        this.state.posts,
-        (remotePosts || []).filter((rPost) => !isLegacySeedId(rPost.id)),
-        true
-      );
+        if (snapshot.opportunities.ok) {
+          this.state.opportunities = snapshot.opportunities.rows.filter((ro) => !isLegacySeedId(ro.id));
+        }
 
-      this.state.opportunities = this.mergeById(
-        this.state.opportunities,
-        (remoteOpps || []).filter((ro) => !isLegacySeedId(ro.id))
-      );
+        if (snapshot.events.ok) {
+          this.state.events = snapshot.events.rows.filter((re) => !isLegacySeedId(re.id));
+        }
 
-      this.state.events = this.mergeById(
-        this.state.events,
-        (remoteEvents || []).filter((re) => !isLegacySeedId(re.id))
-      );
+        if (snapshot.feedback.ok) {
+          this.state.feedback = snapshot.feedback.rows.filter((rf) => !isLegacySeedId(rf.id));
+        }
 
-      this.state.feedback = this.mergeById(
-        this.state.feedback,
-        (remoteFeedback || []).filter((rf) => !isLegacySeedId(rf.id))
-      );
-
-      if (remoteProjects && remoteProjects.length > 0) {
-        this.state.projects = this.mergeById(this.state.projects || [], remoteProjects);
+        if (snapshot.projects.ok) {
+          this.state.projects = snapshot.projects.rows;
+        }
       }
 
       if (activeUserId) {
